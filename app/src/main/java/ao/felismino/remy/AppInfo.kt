@@ -2,6 +2,7 @@ package ao.felismino.remy
 
 enum class AppDestination(val label: String) {
     Home("Início"),
+    Chat("Conversas"),
     Settings("Definições")
 }
 
@@ -14,8 +15,8 @@ data class CapabilityStatus(
 
 object AppInfo {
     const val APP_NAME = "Remy Agente"
-    const val VERSION_NAME = "0.1.0-loop1"
-    const val CURRENT_LOOP = "LOOP 1"
+    const val VERSION_NAME = "0.2.0-loop2"
+    const val CURRENT_LOOP = "LOOP 2"
     const val TARGET_DEVICE = "ZTE Blade V50 Design / ZTE 8050"
     const val MODEL_STATUS = "Nenhum modelo ligado"
     const val PERMISSION_STATUS = "Nenhuma permissão especial pedida"
@@ -24,7 +25,7 @@ object AppInfo {
         CapabilityStatus(
             title = "Conversas",
             description = "Chat local persistente, separado por assunto.",
-            status = "Próximo passo",
+            status = "Activo neste APK",
             loop = "LOOP 2"
         ),
         CapabilityStatus(

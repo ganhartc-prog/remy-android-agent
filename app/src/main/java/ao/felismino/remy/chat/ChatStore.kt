@@ -1,0 +1,206 @@
+package ao.felismino.remy.chat
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+data class Conversation(
+    val id: Long,
+    val title: String,
+    val updatedAt: Long
+)
+
+data class ChatMessage(
+    val id: Long,
+    val conversationId: Long,
+    val role: String,
+    val body: String,
+    val createdAt: Long
+) {
+    val isUser: Boolean get() = role == ROLE_USER
+
+    companion object {
+        const val ROLE_USER = "user"
+        const val ROLE_REMY = "remy"
+    }
+}
+
+object ChatLogic {
+    const val DEFAULT_TITLE = "Nova conversa"
+    const val MAX_TITLE_LENGTH = 42
+
+    fun titleFor(firstMessage: String): String {
+        val clean = firstMessage.trim().replace(Regex("\\s+"), " ")
+        if (clean.isEmpty()) return DEFAULT_TITLE
+        return if (clean.length <= MAX_TITLE_LENGTH) {
+            clean
+        } else {
+            clean.take(MAX_TITLE_LENGTH - 1).trimEnd() + "…"
+        }
+    }
+
+    fun localReply(userMessage: String): String {
+        val clean = userMessage.trim()
+        return if (clean.isEmpty()) {
+            "Estou aqui. Escreve o que precisas."
+        } else {
+            "Recebido e guardado neste telemóvel. Ainda não tenho um modelo de IA ligado " +
+                "(isso entra no LOOP 3), por isso não vou fingir uma resposta inteligente. " +
+                "A conversa fica guardada para continuarmos daqui."
+        }
+    }
+}
+
+/**
+ * Local-only persistence for LOOP 2. Uses the Android framework SQLite so the
+ * loop adds no dependency, no network and no permission. Data stays in the
+ * app's private storage; backup remains disabled in the manifest.
+ */
+class ChatStore(context: Context) :
+    SQLiteOpenHelper(context.applicationContext, DATABASE_NAME, null, DATABASE_VERSION) {
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE conversations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            CREATE TABLE messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+                role TEXT NOT NULL,
+                body TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            "CREATE INDEX messages_conversation_idx ON messages(conversation_id, created_at)"
+        )
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // No migrations yet: version 1 is the first schema.
+    }
+
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
+    fun listConversations(): List<Conversation> {
+        val result = mutableListOf<Conversation>()
+        readableDatabase.query(
+            "conversations",
+            arrayOf("id", "title", "updated_at"),
+            null,
+            null,
+            null,
+            null,
+            "updated_at DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += Conversation(
+                    id = cursor.getLong(0),
+                    title = cursor.getString(1),
+                    updatedAt = cursor.getLong(2)
+                )
+            }
+        }
+        return result
+    }
+
+    fun createConversation(now: Long = System.currentTimeMillis()): Conversation {
+        val values = ContentValues().apply {
+            put("title", ChatLogic.DEFAULT_TITLE)
+            put("created_at", now)
+            put("updated_at", now)
+        }
+        val id = writableDatabase.insertOrThrow("conversations", null, values)
+        return Conversation(id = id, title = ChatLogic.DEFAULT_TITLE, updatedAt = now)
+    }
+
+    fun deleteConversation(conversationId: Long) {
+        writableDatabase.delete("messages", "conversation_id = ?", arrayOf(conversationId.toString()))
+        writableDatabase.delete("conversations", "id = ?", arrayOf(conversationId.toString()))
+    }
+
+    fun listMessages(conversationId: Long): List<ChatMessage> {
+        val result = mutableListOf<ChatMessage>()
+        readableDatabase.query(
+            "messages",
+            arrayOf("id", "conversation_id", "role", "body", "created_at"),
+            "conversation_id = ?",
+            arrayOf(conversationId.toString()),
+            null,
+            null,
+            "created_at ASC, id ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += ChatMessage(
+                    id = cursor.getLong(0),
+                    conversationId = cursor.getLong(1),
+                    role = cursor.getString(2),
+                    body = cursor.getString(3),
+                    createdAt = cursor.getLong(4)
+                )
+            }
+        }
+        return result
+    }
+
+    /**
+     * Stores the user message and the honest local placeholder reply, and
+     * titles a fresh conversation from its first message.
+     */
+    fun sendMessage(conversationId: Long, text: String): List<ChatMessage> {
+        val clean = text.trim()
+        require(clean.isNotEmpty()) { "Mensagem vazia" }
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val isFirst = listMessages(conversationId).isEmpty()
+            insertMessage(db, conversationId, ChatMessage.ROLE_USER, clean, now)
+            insertMessage(db, conversationId, ChatMessage.ROLE_REMY, ChatLogic.localReply(clean), now + 1)
+            val values = ContentValues().apply {
+                put("updated_at", now + 1)
+                if (isFirst) put("title", ChatLogic.titleFor(clean))
+            }
+            db.update("conversations", values, "id = ?", arrayOf(conversationId.toString()))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return listMessages(conversationId)
+    }
+
+    private fun insertMessage(
+        db: SQLiteDatabase,
+        conversationId: Long,
+        role: String,
+        body: String,
+        createdAt: Long
+    ) {
+        val values = ContentValues().apply {
+            put("conversation_id", conversationId)
+            put("role", role)
+            put("body", body)
+            put("created_at", createdAt)
+        }
+        db.insertOrThrow("messages", null, values)
+    }
+
+    companion object {
+        private const val DATABASE_NAME = "remy-chat.db"
+        private const val DATABASE_VERSION = 1
+    }
+}

@@ -7,10 +7,10 @@ import org.junit.Test
 
 class AppInfoTest {
     @Test
-    fun loopOneIdentityIsStable() {
+    fun loopTwoIdentityIsStable() {
         assertEquals("Remy Agente", AppInfo.APP_NAME)
-        assertEquals("LOOP 1", AppInfo.CURRENT_LOOP)
-        assertEquals("0.1.0-loop1", AppInfo.VERSION_NAME)
+        assertEquals("LOOP 2", AppInfo.CURRENT_LOOP)
+        assertEquals("0.2.0-loop2", AppInfo.VERSION_NAME)
     }
 
     @Test
@@ -20,16 +20,19 @@ class AppInfoTest {
     }
 
     @Test
-    fun roadmapDoesNotClaimFutureCapabilitiesAreReady() {
+    fun roadmapOnlyClaimsLoopTwoChatIsActive() {
         assertEquals(4, AppInfo.capabilities.size)
-        assertFalse(AppInfo.capabilities.any { it.status.equals("Pronto", ignoreCase = true) })
+        assertEquals("Activo neste APK", AppInfo.capabilities.first().status)
+        assertFalse(
+            AppInfo.capabilities.drop(1).any { it.status.startsWith("Activo") }
+        )
         assertEquals("LOOP 2", AppInfo.capabilities.first().loop)
     }
 
     @Test
-    fun destinationsAreHomeAndSettings() {
+    fun destinationsAreHomeChatAndSettings() {
         assertEquals(
-            listOf("Início", "Definições"),
+            listOf("Início", "Conversas", "Definições"),
             AppDestination.entries.map { it.label }
         )
     }

@@ -28,3 +28,11 @@
 - SHA-256: `eb63820f79c3991ac59ac99cfb5955b9911897a8c0606e582fe9ad1b90b73063`
 - Assinatura: debug, verificada com `apksigner`
 - Próximo passo: aprovar o cartão de criação do repositório público, publicar o código, confirmar Actions e testar a instalação no ZTE; depois pedir aprovação para o LOOP 2
+
+### Publicação e CI — 2026-12-18
+
+- Repositório público criado: https://github.com/ganhartc-prog/remy-android-agent
+- Código do LOOP 1 publicado em `main` (commit de snapshot `8b3dec0ef696aaff9649e24af39dc2d0371def1f`, mais workflow e Gradle Wrapper).
+- GitHub Actions run 4: **success** — `testDebugUnitTest`, `lintDebug` e `assembleDebug` passaram; artefacto `remy-agente-debug` publicado.
+- Run: https://github.com/ganhartc-prog/remy-android-agent/actions/runs/50245726321
+- Pendente: instalação/teste no ZTE pelo utilizador e aprovação do LOOP 2.

@@ -75,6 +75,7 @@ fun RemyApp() {
     ) { padding ->
         when (destination) {
             AppDestination.Home -> HomeScreen(padding)
+            AppDestination.Chat -> ChatScreen(padding)
             AppDestination.Settings -> SettingsScreen(padding)
         }
     }
@@ -174,6 +175,15 @@ private fun DestinationIcon(destination: AppDestination, selected: Boolean) {
                 drawLine(color, Offset(size.width * .72f, size.height * .46f), Offset(size.width * .72f, size.height * .82f), 2.5.dp.toPx(), StrokeCap.Round)
                 drawLine(color, Offset(size.width * .28f, size.height * .82f), Offset(size.width * .72f, size.height * .82f), 2.5.dp.toPx(), StrokeCap.Round)
             }
+            AppDestination.Chat -> {
+                drawLine(color, Offset(size.width * .18f, size.height * .24f), Offset(size.width * .82f, size.height * .24f), 2.5.dp.toPx(), StrokeCap.Round)
+                drawLine(color, Offset(size.width * .18f, size.height * .24f), Offset(size.width * .18f, size.height * .66f), 2.5.dp.toPx(), StrokeCap.Round)
+                drawLine(color, Offset(size.width * .82f, size.height * .24f), Offset(size.width * .82f, size.height * .66f), 2.5.dp.toPx(), StrokeCap.Round)
+                drawLine(color, Offset(size.width * .18f, size.height * .66f), Offset(size.width * .42f, size.height * .66f), 2.5.dp.toPx(), StrokeCap.Round)
+                drawLine(color, Offset(size.width * .42f, size.height * .66f), Offset(size.width * .34f, size.height * .86f), 2.5.dp.toPx(), StrokeCap.Round)
+                drawLine(color, Offset(size.width * .58f, size.height * .66f), Offset(size.width * .82f, size.height * .66f), 2.5.dp.toPx(), StrokeCap.Round)
+                drawCircle(Color(0xFFD99A2B), radius = 3.dp.toPx(), center = Offset(size.width * .50f, size.height * .45f))
+            }
             AppDestination.Settings -> {
                 drawCircle(color, radius = size.minDimension * .17f, style = Stroke(2.5.dp.toPx()))
                 drawCircle(color, radius = size.minDimension * .36f, style = Stroke(2.dp.toPx()))
@@ -212,7 +222,7 @@ private fun HomeScreen(padding: PaddingValues) {
         }
         item {
             Text(
-                text = "Este primeiro APK prova a base: instala, abre e navega. O chat local é o LOOP 2.",
+                text = "O chat local já guarda conversas neste telemóvel. O modelo de IA entra no LOOP 3.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 8.dp)
@@ -232,7 +242,7 @@ private fun HeroCard() {
         )
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
-            StatusPill("Base nativa pronta para teste", dark = true)
+            StatusPill("Chat local activo · sem modelo ainda", dark = true)
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "Olá, Felismino.",
@@ -284,7 +294,7 @@ private fun CapabilityCard(capability: CapabilityStatus) {
                     .size(12.dp)
                     .clip(CircleShape)
                     .background(
-                        if (capability.status == "Próximo passo") {
+                        if (capability.status.startsWith("Activo")) {
                             MaterialTheme.colorScheme.secondary
                         } else {
                             MaterialTheme.colorScheme.outline
