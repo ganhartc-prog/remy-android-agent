@@ -5,6 +5,12 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
+data class MemoryItem(
+    val id: Long,
+    val body: String,
+    val updatedAt: Long
+)
+
 data class Conversation(
     val id: Long,
     val title: String,
@@ -86,10 +92,12 @@ class ChatStore(context: Context) :
             "CREATE INDEX messages_conversation_idx ON messages(conversation_id, created_at)"
         )
         createNotesTable(db)
+        createMemoriesTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createNotesTable(db)
+        if (oldVersion < 3) createMemoriesTable(db)
     }
 
     private fun createNotesTable(db: SQLiteDatabase) {
@@ -102,6 +110,54 @@ class ChatStore(context: Context) :
             )
             """.trimIndent()
         )
+    }
+
+    private fun createMemoriesTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS memories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                body TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+    }
+
+    fun addMemory(text: String): Long {
+        val now = System.currentTimeMillis()
+        val values = ContentValues().apply {
+            put("body", text.trim())
+            put("created_at", now)
+            put("updated_at", now)
+        }
+        return writableDatabase.insertOrThrow("memories", null, values)
+    }
+
+    fun listMemories(): List<MemoryItem> {
+        val items = mutableListOf<MemoryItem>()
+        readableDatabase.query(
+            "memories", arrayOf("id", "body", "updated_at"),
+            null, null, null, null, "updated_at DESC", "200"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                items += MemoryItem(cursor.getLong(0), cursor.getString(1), cursor.getLong(2))
+            }
+        }
+        return items
+    }
+
+    fun updateMemory(id: Long, text: String) {
+        val values = ContentValues().apply {
+            put("body", text.trim())
+            put("updated_at", System.currentTimeMillis())
+        }
+        writableDatabase.update("memories", values, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun deleteMemory(id: Long) {
+        writableDatabase.delete("memories", "id = ?", arrayOf(id.toString()))
     }
 
     fun addNote(text: String) {
@@ -240,6 +296,6 @@ class ChatStore(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "remy-chat.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
     }
 }

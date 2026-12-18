@@ -76,6 +76,24 @@ class RemyTools(context: Context, private val store: ChatStore) {
             )
             .put(
                 tool(
+                    "guardar_memoria",
+                    "Guarda um facto ou preferência durável sobre o Felismino para conversas futuras. " +
+                        "Usa quando ele pedir para lembrar algo ou revelar uma preferência importante. " +
+                        "Nunca guardes senhas, códigos ou dados de pagamento.",
+                    JSONObject().put("texto", stringProp("Facto curto, ex.: Prefere respostas curtas")),
+                    listOf("texto")
+                )
+            )
+            .put(
+                tool(
+                    "listar_memorias",
+                    "Lista o que está guardado na memória durável.",
+                    JSONObject(),
+                    emptyList()
+                )
+            )
+            .put(
+                tool(
                     "info_aparelho",
                     "Devolve modelo do telemóvel, versão do Android e nível de bateria.",
                     JSONObject(),
@@ -111,6 +129,16 @@ class RemyTools(context: Context, private val store: ChatStore) {
                     "notas",
                     JSONArray(store.listNotes())
                 )
+                "guardar_memoria" -> {
+                    val text = args.optString("texto").trim()
+                    require(text.isNotEmpty()) { "Memória vazia" }
+                    store.addMemory(text)
+                    JSONObject().put("guardado", true).put("memoria", text)
+                }
+                "listar_memorias" -> JSONObject().put(
+                    "memorias",
+                    JSONArray(store.listMemories().map { it.body })
+                )
                 "info_aparelho" -> deviceInfo()
                 else -> JSONObject().put("erro", "Ferramenta desconhecida: $name")
             }
@@ -139,6 +167,8 @@ class RemyTools(context: Context, private val store: ChatStore) {
             "calcular",
             "guardar_nota",
             "listar_notas",
+            "guardar_memoria",
+            "listar_memorias",
             "info_aparelho"
         )
     }

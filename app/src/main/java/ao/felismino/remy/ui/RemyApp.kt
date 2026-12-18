@@ -83,6 +83,7 @@ fun RemyApp() {
         when (destination) {
             AppDestination.Home -> HomeScreen(padding)
             AppDestination.Chat -> ChatScreen(padding)
+            AppDestination.Memory -> MemoryScreen(padding)
             AppDestination.Settings -> SettingsScreen(padding)
         }
     }
@@ -191,6 +192,12 @@ private fun DestinationIcon(destination: AppDestination, selected: Boolean) {
                 drawLine(color, Offset(size.width * .58f, size.height * .66f), Offset(size.width * .82f, size.height * .66f), 2.5.dp.toPx(), StrokeCap.Round)
                 drawCircle(Color(0xFFD99A2B), radius = 3.dp.toPx(), center = Offset(size.width * .50f, size.height * .45f))
             }
+            AppDestination.Memory -> {
+                drawCircle(color, radius = size.minDimension * .34f, style = Stroke(2.5.dp.toPx()))
+                drawLine(color, Offset(size.width * .50f, size.height * .30f), Offset(size.width * .50f, size.height * .70f), 2.5.dp.toPx(), StrokeCap.Round)
+                drawLine(color, Offset(size.width * .34f, size.height * .44f), Offset(size.width * .66f, size.height * .44f), 2.5.dp.toPx(), StrokeCap.Round)
+                drawCircle(Color(0xFFD99A2B), radius = 3.dp.toPx(), center = Offset(size.width * .50f, size.height * .58f))
+            }
             AppDestination.Settings -> {
                 drawCircle(color, radius = size.minDimension * .17f, style = Stroke(2.5.dp.toPx()))
                 drawCircle(color, radius = size.minDimension * .36f, style = Stroke(2.dp.toPx()))
@@ -249,7 +256,7 @@ private fun HeroCard() {
         )
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
-            StatusPill("Ferramentas locais activas", dark = true)
+            StatusPill("Memória editável activa", dark = true)
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "Olá, Felismino.",

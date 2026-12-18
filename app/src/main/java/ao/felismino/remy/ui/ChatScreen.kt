@@ -233,7 +233,8 @@ fun ChatScreen(padding: PaddingValues) {
                             val client = GeminiClient(apiKey, modelSettings.modelName)
                             val tools = RemyTools(context, store)
                             Thread {
-                                val result = client.generateWithTools(history, tools) {}
+                                val memories = store.listMemories().map { it.body }
+                                val result = client.generateWithTools(history, tools, memories) {}
                                 val reply = when (result) {
                                     is ModelResult.Success -> result.text
                                     is ModelResult.Failure -> "⚠️ " + result.message

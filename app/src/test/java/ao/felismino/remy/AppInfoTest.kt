@@ -7,10 +7,10 @@ import org.junit.Test
 
 class AppInfoTest {
     @Test
-    fun loopFourIdentityIsStable() {
+    fun loopFiveIdentityIsStable() {
         assertEquals("Remy Agente", AppInfo.APP_NAME)
-        assertEquals("LOOP 4", AppInfo.CURRENT_LOOP)
-        assertEquals("0.4.0-loop4", AppInfo.VERSION_NAME)
+        assertEquals("LOOP 5", AppInfo.CURRENT_LOOP)
+        assertEquals("0.5.0-loop5", AppInfo.VERSION_NAME)
     }
 
     @Test
@@ -20,21 +20,21 @@ class AppInfoTest {
     }
 
     @Test
-    fun roadmapOnlyClaimsLoopsUpToFourAreActive() {
-        assertEquals(6, AppInfo.capabilities.size)
-        assertEquals("LOOP 4", AppInfo.capabilities.first().loop)
+    fun roadmapOnlyClaimsLoopsUpToFiveAreActive() {
+        assertEquals(5, AppInfo.capabilities.size)
+        assertEquals("LOOP 5", AppInfo.capabilities.first().loop)
         assertTrue(
-            AppInfo.capabilities.take(3).all { it.status.startsWith("Activo") }
+            AppInfo.capabilities.take(4).all { it.status.startsWith("Activo") }
         )
         assertFalse(
-            AppInfo.capabilities.drop(3).any { it.status.startsWith("Activo") }
+            AppInfo.capabilities.drop(4).any { it.status.startsWith("Activo") }
         )
     }
 
     @Test
-    fun destinationsAreHomeChatAndSettings() {
+    fun destinationsIncludeMemory() {
         assertEquals(
-            listOf("Início", "Conversas", "Definições"),
+            listOf("Início", "Conversas", "Memória", "Definições"),
             AppDestination.entries.map { it.label }
         )
     }

@@ -4,7 +4,7 @@ Agente pessoal Android nativo e original, construído por loops aprovados para F
 
 ## Estado
 
-**LOOP 4 — ferramentas e loop de agente**
+**LOOP 5 — memória editável**
 
 - Kotlin + Jetpack Compose + Material 3;
 - ecrã inicial, Conversas e Definições;

@@ -70,4 +70,14 @@
 - Nenhuma ferramenta envia, publica, apaga ou paga. Acções de risco continuam para loops seguintes com aprovação explícita.
 - Versão 0.4.0-loop4 (versionCode 4).
 - Evidência local: lint 0 erros; 15 testes unitários OK; APK debug SHA-256 `1209b12deb80d7ad1af71f7238eee54ce0e56f4279299c291ec53e198312dd82`.
-- Pendente: teste das ferramentas no ZTE; aprovação do LOOP 5 (memória editável).
+- Confirmado no ZTE pelo Felismino em 2026-12-18: ferramentas OK. LOOP 5 aprovado.
+
+## LOOP 5 — memória editável (2026-12-18)
+
+- Hipótese: o Remy lembra factos e preferências entre conversas, sempre visíveis, editáveis e apagáveis pelo Felismino.
+- Tabela `memories` (migração SQLite v3), ecrã Memória com adicionar/editar/apagar (confirmação), ferramentas `guardar_memoria` e `listar_memorias`.
+- Memórias injectadas no system prompt de cada pedido; nunca senhas/códigos/dados de pagamento (regra na descrição da ferramenta).
+- Apagar memória é acção do utilizador na UI; o modelo não tem ferramenta de apagar.
+- Versão 0.5.0-loop5 (versionCode 5).
+- Evidência local: lint 0 erros; 15 testes unitários OK; APK debug SHA-256 a registar na entrega.
+- Pendente: teste no ZTE; aprovação do LOOP 6 (segurança de acções e aprovações).
