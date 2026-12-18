@@ -48,7 +48,13 @@ import ao.felismino.remy.model.GeminiClient
 import ao.felismino.remy.model.ModelResult
 import ao.felismino.remy.model.ModelSettings
 import ao.felismino.remy.tools.RemyTools
+import android.app.Activity
+import android.content.Intent
 import android.os.Handler
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Looper
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -207,6 +213,24 @@ fun ChatScreen(padding: PaddingValues) {
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val voiceLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.StartActivityForResult()
+                ) { result ->
+                    if (result.resultCode == Activity.RESULT_OK) {
+                        val spoken = result.data
+                            ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                            ?.firstOrNull()
+                        if (!spoken.isNullOrBlank()) draft = spoken
+                    }
+                }
+                OutlinedButton(onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-PT")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Fala para o Remy…")
+                    }
+                    runCatching { voiceLauncher.launch(intent) }
+                }) { Text("🎙") }
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
@@ -425,6 +449,18 @@ private fun MessageBubble(message: ChatMessage) {
                     MaterialTheme.colorScheme.onSurface
                 }
             )
+            if (!isUser) {
+                val context = LocalContext.current
+                TextButton(onClick = {
+                    var tts: TextToSpeech? = null
+                    tts = TextToSpeech(context) { status ->
+                        if (status == TextToSpeech.SUCCESS) {
+                            tts?.language = Locale.forLanguageTag("pt-PT")
+                            tts?.speak(message.body, TextToSpeech.QUEUE_FLUSH, null, "remy")
+                        }
+                    }
+                }) { Text("🔊 Ouvir") }
+            }
             Spacer(Modifier.height(4.dp))
             Text(
                 text = formatTime(message.createdAt),
