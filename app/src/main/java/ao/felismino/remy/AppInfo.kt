@@ -16,13 +16,19 @@ data class CapabilityStatus(
 
 object AppInfo {
     const val APP_NAME = "Remy Agente"
-    const val VERSION_NAME = "0.6.1-loop6"
-    const val CURRENT_LOOP = "LOOP 6"
+    const val VERSION_NAME = "0.7.0-loop7"
+    const val CURRENT_LOOP = "LOOP 7"
     const val TARGET_DEVICE = "ZTE Blade V50 Design / ZTE 8050"
     const val MODEL_STATUS = "Gemini gratuito com a tua chave"
     const val PERMISSION_STATUS = "Internet para falar com o modelo; nenhuma especial"
 
     val capabilities = listOf(
+        CapabilityStatus(
+            title = "Acessibilidade",
+            description = "Ler ecrã, tocar e escrever, activado por ti e com aprovação por acção.",
+            status = "Activo neste APK",
+            loop = "LOOP 7"
+        ),
         CapabilityStatus(
             title = "Aprovações",
             description = "Abrir apps/ligações e partilhar só depois da tua confirmação, com registo.",
@@ -54,10 +60,10 @@ object AppInfo {
             loop = "LOOP 2"
         ),
         CapabilityStatus(
-            title = "Acessibilidade",
-            description = "Ler e tocar no ecrã, só activado por ti.",
+            title = "Rotinas",
+            description = "Lembretes e tarefas agendadas no telemóvel.",
             status = "Planeado",
-            loop = "LOOP 7"
+            loop = "LOOP 8"
         )
     )
 }

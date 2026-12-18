@@ -89,9 +89,18 @@
 - Diálogo Aprovar/Recusar bloqueia a ferramenta até decisão (timeout 120 s = recusa). Registo em `action_log` (SQLite v4), visível nas Definições.
 - Recusa volta ao modelo como resultado; instruído a não insistir.
 - Versão 0.6.0-loop6 (versionCode 6). Lint 0 erros; 15 testes OK.
-- Pendente: teste no ZTE; aprovação do LOOP 7 (AccessibilityService consentido).
+- Confirmado no ZTE pelo Felismino em 2026-12-18 após correcção 0.6.1: abriu com aprovação. LOOP 7 aprovado.
 
 ### Correcção LOOP 6 (0.6.1) — 2026-12-18
 
 - Teste no ZTE: o modelo respondeu em texto que não conseguia abrir WhatsApp/YouTube em vez de chamar `abrir_app`. Causa: system prompt antigo (LOOP 4) dizia que não controlava apps.
 - Correcção: system prompt lista as ferramentas de aprovação e ordena chamar a ferramenta; descrição de `abrir_app` reforçada. Versão 0.6.1-loop6 (versionCode 7).
+
+## LOOP 7 — acessibilidade consentida (2026-12-18)
+
+- Hipótese: com activação manual do Felismino, o Remy lê o ecrã, toca e escreve — sempre com aprovação por acção.
+- `RemyAccessibilityService`: leitura a pedido (sem recolha em fundo), campos de senha excluídos da leitura/toque/escrita.
+- Ferramentas com aprovação: `ler_ecra`, `tocar_texto`, `escrever_texto`. Cartão nas Definições com estado e botão para as definições do Android.
+- A app nunca activa o serviço sozinha; sem activação, as ferramentas devolvem erro accionável.
+- Versão 0.7.0-loop7 (versionCode 8). Lint 0 erros; 15 testes OK.
+- Pendente: activação e teste no ZTE; aprovação do LOOP 8 (rotinas/lembretes).

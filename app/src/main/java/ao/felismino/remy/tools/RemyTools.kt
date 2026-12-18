@@ -6,6 +6,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.net.Uri
 import android.os.Build
+import ao.felismino.remy.accessibility.RemyAccessibilityService
 import ao.felismino.remy.chat.ChatStore
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -123,6 +124,30 @@ class RemyTools(
             )
             .put(
                 tool(
+                    "ler_ecra",
+                    "Lê os textos visíveis no ecrã actual (requer acessibilidade activada pelo Felismino e aprovação dele). Nunca lê senhas.",
+                    JSONObject(),
+                    emptyList()
+                )
+            )
+            .put(
+                tool(
+                    "tocar_texto",
+                    "Toca no botão ou elemento com este texto exacto no ecrã. Requer aprovação.",
+                    JSONObject().put("texto", stringProp("Texto exacto do elemento")),
+                    listOf("texto")
+                )
+            )
+            .put(
+                tool(
+                    "escrever_texto",
+                    "Escreve texto no campo focado no ecrã. Nunca em campos de senha. Requer aprovação. Não envia nada.",
+                    JSONObject().put("texto", stringProp("Texto a escrever")),
+                    listOf("texto")
+                )
+            )
+            .put(
+                tool(
                     "info_aparelho",
                     "Devolve modelo do telemóvel, versão do Android e nível de bateria.",
                     JSONObject(),
@@ -176,6 +201,27 @@ class RemyTools(
                 }
                 "partilhar_texto" -> gated("partilhar_texto", args.optString("texto")) {
                     shareText(args.optString("texto"))
+                }
+                "ler_ecra" -> gated("ler_ecra", "textos visíveis no ecrã") {
+                    val service = RemyAccessibilityService.instance
+                        ?: return@gated accessibilityOff()
+                    JSONObject().put("textos", JSONArray(service.readScreenTexts()))
+                }
+                "tocar_texto" -> gated("tocar_texto", args.optString("texto")) {
+                    val service = RemyAccessibilityService.instance
+                        ?: return@gated accessibilityOff()
+                    JSONObject().put(
+                        "tocado",
+                        service.clickByText(args.optString("texto"))
+                    )
+                }
+                "escrever_texto" -> gated("escrever_texto", args.optString("texto")) {
+                    val service = RemyAccessibilityService.instance
+                        ?: return@gated accessibilityOff()
+                    JSONObject().put(
+                        "escrito",
+                        service.typeText(args.optString("texto"))
+                    )
                 }
                 "info_aparelho" -> deviceInfo()
                 else -> JSONObject().put("erro", "Ferramenta desconhecida: $name")
@@ -241,6 +287,12 @@ class RemyTools(
         return JSONObject().put("resultado", "Folha de partilha aberta; o Felismino escolhe o destino.")
     }
 
+    private fun accessibilityOff(): JSONObject = JSONObject().put(
+        "erro",
+        "Acessibilidade do Remy desligada. Pede ao Felismino para a activar em " +
+            "Definições da app > Acessibilidade, que abre as definições do Android."
+    )
+
     private fun deviceInfo(): JSONObject {
         val batteryIntent = appContext.registerReceiver(
             null,
@@ -266,6 +318,9 @@ class RemyTools(
             "abrir_ligacao",
             "abrir_app",
             "partilhar_texto",
+            "ler_ecra",
+            "tocar_texto",
+            "escrever_texto",
             "info_aparelho"
         )
     }

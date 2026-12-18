@@ -256,7 +256,7 @@ private fun HeroCard() {
         )
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
-            StatusPill("Aprovações activas", dark = true)
+            StatusPill("Acessibilidade consentida", dark = true)
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "Olá, Felismino.",
@@ -377,6 +377,7 @@ private fun SettingsScreen(padding: PaddingValues) {
         }
         item { ModelSettingsCard() }
         item { ActionLogCard() }
+        item { AccessibilityCard() }
         item {
             SettingsCard(
                 title = "Privacidade e custo",
@@ -450,6 +451,42 @@ private fun SettingsCard(title: String, rows: List<Pair<String, String>>) {
     }
 }
 
+
+@Composable
+private fun AccessibilityCard() {
+    val context = LocalContext.current
+    val enabled = ao.felismino.remy.accessibility.RemyAccessibilityService.isEnabled()
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = CardDefaults.outlinedCardBorder()
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text("Acessibilidade", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (enabled) {
+                    "Activa. O Remy pode ler o ecrã, tocar e escrever — sempre com a tua aprovação em cada acção. Nunca senhas."
+                } else {
+                    "Desligada. Só tu a podes activar nas definições do Android. Sem ela, o Remy não lê nem toca no ecrã."
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = {
+                context.startActivity(
+                    android.content.Intent(
+                        android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS
+                    )
+                )
+            }) {
+                Text("Abrir definições de acessibilidade")
+            }
+        }
+    }
+}
 
 @Composable
 private fun ActionLogCard() {
