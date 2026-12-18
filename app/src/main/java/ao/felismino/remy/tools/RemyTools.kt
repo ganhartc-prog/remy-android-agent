@@ -190,6 +190,9 @@ class RemyTools(
                     listOf("texto")
                 )
             )
+            .put(tool("criar_rotina", "Cria rotina diária: notificação todos os dias à hora indicada. Requer aprovação.", JSONObject().put("texto", stringProp("Texto")).put("hora", JSONObject().put("type", "integer")).put("minuto", JSONObject().put("type", "integer")), listOf("texto", "hora", "minuto")))
+            .put(tool("listar_rotinas", "Lista as rotinas diárias.", JSONObject(), emptyList()))
+            .put(tool("cancelar_rotina", "Cancela a rotina com este texto. Requer aprovação.", JSONObject().put("texto", stringProp("Texto da rotina")), listOf("texto")))
             .put(tool("criar_evento", "Abre o calendário com um evento pré-preenchido para o Felismino confirmar. Requer aprovação.", JSONObject().put("titulo", stringProp("Título")).put("daqui_minutos", JSONObject().put("type", "integer")).put("duracao_minutos", JSONObject().put("type", "integer")), listOf("titulo", "daqui_minutos")))
             .put(tool("ligar", "Abre o marcador com o número pronto; o Felismino prime para ligar. Requer aprovação.", JSONObject().put("numero", stringProp("Número de telefone")), listOf("numero")))
             .put(tool("preparar_sms", "Abre o SMS com texto pré-preenchido; nunca envia sozinho. Requer aprovação.", JSONObject().put("numero", stringProp("Número")).put("texto", stringProp("Texto")), listOf("numero", "texto")))
@@ -333,6 +336,25 @@ class RemyTools(
                     val service = RemyAccessibilityService.instance
                         ?: return@gated accessibilityOff()
                     JSONObject().put("toque_longo", service.longPressByText(args.optString("texto")))
+                }
+                "criar_rotina" -> gated("criar_rotina", args.optString("texto")) {
+                    val hour = args.optInt("hora", -1); val minute = args.optInt("minuto", 0)
+                    require(hour in 0..23 && minute in 0..59) { "Hora inválida" }
+                    val text = args.optString("texto").trim()
+                    require(text.isNotEmpty()) { "Texto vazio" }
+                    val id = store.addRoutine(text, hour, minute)
+                    Reminders.scheduleDaily(appContext, id, text, hour, minute)
+                    JSONObject().put("rotina", text).put("hora", "%02d:%02d".format(hour, minute))
+                }
+                "listar_rotinas" -> JSONObject().put("rotinas",
+                    JSONArray(store.listRoutines().map { "%02d:%02d — %s".format(it.hour, it.minute, it.text) }))
+                "cancelar_rotina" -> gated("cancelar_rotina", args.optString("texto")) {
+                    val target = store.listRoutines().firstOrNull {
+                        it.text.equals(args.optString("texto").trim(), ignoreCase = true)
+                    } ?: return@gated JSONObject().put("erro", "Rotina não encontrada.")
+                    Reminders.cancelDaily(appContext, target.id, target.text)
+                    store.deleteRoutine(target.id)
+                    JSONObject().put("cancelada", target.text)
                 }
                 "criar_evento" -> gated("criar_evento", args.optString("titulo")) {
                     val start = System.currentTimeMillis() + args.optInt("daqui_minutos", 60) * 60_000L
@@ -519,6 +541,9 @@ JSONObject().put("lembretes", JSONArray(store.listReminders().map { it.text }))
             "tocar_elemento",
             "rolar_ecra",
             "toque_longo",
+            "criar_rotina",
+            "listar_rotinas",
+            "cancelar_rotina",
             "criar_evento",
             "ligar",
             "preparar_sms",

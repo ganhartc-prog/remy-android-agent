@@ -12,8 +12,8 @@ android {
         applicationId = "ao.felismino.remy"
         minSdk = 30
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.5.0-loop15"
+        versionCode = 20
+        versionName = "1.6.0-loop16"
     }
 
     buildTypes {

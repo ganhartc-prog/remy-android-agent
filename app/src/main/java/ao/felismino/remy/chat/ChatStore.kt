@@ -5,6 +5,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
+data class RoutineItem(val id: Long, val text: String, val hour: Int, val minute: Int)
+
 data class ReminderItem(val id: Long, val text: String, val triggerAt: Long, val done: Boolean)
 
 data class ActionLogEntry(
@@ -104,6 +106,7 @@ class ChatStore(context: Context) :
         createMemoriesTable(db)
         createActionLogTable(db)
         createRemindersTable(db)
+        createRoutinesTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -111,6 +114,7 @@ class ChatStore(context: Context) :
         if (oldVersion < 3) createMemoriesTable(db)
         if (oldVersion < 4) createActionLogTable(db)
         if (oldVersion < 5) createRemindersTable(db)
+        if (oldVersion < 6) createRoutinesTable(db)
     }
 
     private fun createRemindersTable(db: SQLiteDatabase) {
@@ -139,6 +143,30 @@ class ChatStore(context: Context) :
 
     fun deleteReminder(id: Long) {
         writableDatabase.delete("reminders", "id = ?", arrayOf(id.toString()))
+    }
+
+    private fun createRoutinesTable(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS routines (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL, hour INTEGER NOT NULL, minute INTEGER NOT NULL)")
+    }
+
+    fun addRoutine(text: String, hour: Int, minute: Int): Long {
+        val values = ContentValues().apply {
+            put("body", text.trim()); put("hour", hour); put("minute", minute)
+        }
+        return writableDatabase.insertOrThrow("routines", null, values)
+    }
+
+    fun listRoutines(): List<RoutineItem> {
+        val items = mutableListOf<RoutineItem>()
+        readableDatabase.query("routines", arrayOf("id", "body", "hour", "minute"),
+            null, null, null, null, "hour ASC, minute ASC", "100").use { c ->
+            while (c.moveToNext()) items += RoutineItem(c.getLong(0), c.getString(1), c.getInt(2), c.getInt(3))
+        }
+        return items
+    }
+
+    fun deleteRoutine(id: Long) {
+        writableDatabase.delete("routines", "id = ?", arrayOf(id.toString()))
     }
 
     private fun createNotesTable(db: SQLiteDatabase) {
@@ -377,6 +405,6 @@ class ChatStore(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "remy-chat.db"
-        private const val DATABASE_VERSION = 5
+        private const val DATABASE_VERSION = 6
     }
 }

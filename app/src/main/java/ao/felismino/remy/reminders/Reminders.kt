@@ -38,6 +38,27 @@ object Reminders {
         )
     }
 
+    fun scheduleDaily(context: Context, id: Long, text: String, hour: Int, minute: Int) {
+        val alarm = context.getSystemService(AlarmManager::class.java) ?: return
+        val cal = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, hour)
+            set(java.util.Calendar.MINUTE, minute)
+            set(java.util.Calendar.SECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) {
+                add(java.util.Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+        alarm.setRepeating(
+            AlarmManager.RTC_WAKEUP, cal.timeInMillis,
+            AlarmManager.INTERVAL_DAY, pendingIntent(context, 100000 + id, text)
+        )
+    }
+
+    fun cancelDaily(context: Context, id: Long, text: String) {
+        val alarm = context.getSystemService(AlarmManager::class.java) ?: return
+        alarm.cancel(pendingIntent(context, 100000 + id, text))
+    }
+
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -73,6 +94,8 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val now = System.currentTimeMillis()
+        ChatStore(context).listRoutines()
+            .forEach { Reminders.scheduleDaily(context, it.id, it.text, it.hour, it.minute) }
         ChatStore(context).listReminders()
             .filter { it.triggerAt > now }
             .forEach { Reminders.schedule(context, it.id, it.text, it.triggerAt) }
