@@ -3,6 +3,8 @@ package ao.felismino.remy.accessibility
 import android.accessibilityservice.AccessibilityService
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
 import android.view.accessibility.AccessibilityNodeInfo
 
 /**
@@ -91,6 +93,40 @@ class RemyAccessibilityService : AccessibilityService() {
             )
         }
         return focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
+    fun globalAction(action: Int): Boolean = performGlobalAction(action)
+
+    fun longPressByText(target: String): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val node = findByText(root, target.trim()) ?: return false
+        var current: AccessibilityNodeInfo? = node
+        while (current != null) {
+            if (current.isLongClickable &&
+                current.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+            ) return true
+            current = current.parent
+        }
+        return false
+    }
+
+    /** Swipe gesture in a direction: cima, baixo, esquerda, direita. */
+    fun swipe(direction: String): Boolean {
+        val metrics = resources.displayMetrics
+        val w = metrics.widthPixels.toFloat()
+        val h = metrics.heightPixels.toFloat()
+        val (x1, y1, x2, y2) = when (direction.lowercase()) {
+            "cima" -> listOf(w / 2, h * 0.75f, w / 2, h * 0.25f)
+            "baixo" -> listOf(w / 2, h * 0.25f, w / 2, h * 0.75f)
+            "esquerda" -> listOf(w * 0.85f, h / 2, w * 0.15f, h / 2)
+            "direita" -> listOf(w * 0.15f, h / 2, w * 0.85f, h / 2)
+            else -> return false
+        }
+        val path = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 350))
+            .build()
+        return dispatchGesture(gesture, null, null)
     }
 
     companion object {

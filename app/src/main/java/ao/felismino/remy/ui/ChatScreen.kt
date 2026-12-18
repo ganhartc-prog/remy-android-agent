@@ -73,6 +73,7 @@ fun ChatScreen(padding: PaddingValues) {
     var showList by rememberSaveable { mutableStateOf(true) }
     var pendingDelete by remember { mutableStateOf<Conversation?>(null) }
     var sending by remember { mutableStateOf(false) }
+    val stopRequested = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     var pendingApproval by remember {
         mutableStateOf<Pair<String, (Boolean) -> Unit>?>(null)
     }
@@ -250,6 +251,7 @@ fun ChatScreen(padding: PaddingValues) {
                             conversations = store.listConversations()
                         } else {
                             sending = true
+                            stopRequested.set(false)
                             messages = store.appendMessage(
                                 id,
                                 ChatMessage.ROLE_USER,
@@ -272,7 +274,7 @@ fun ChatScreen(padding: PaddingValues) {
                             }
                             Thread {
                                 val memories = store.listMemories().map { it.body }
-                                val result = client.generateWithTools(history, tools, memories) {}
+                                val result = client.generateWithTools(history, tools, memories, shouldStop = { stopRequested.get() }) {}
                                 val reply = when (result) {
                                     is ModelResult.Success -> result.text
                                     is ModelResult.Failure -> "⚠️ " + result.message
@@ -291,6 +293,11 @@ fun ChatScreen(padding: PaddingValues) {
                     }
                 ) {
                     Text(if (sending) "A pensar…" else "Enviar")
+                }
+                if (sending) {
+                    OutlinedButton(onClick = { stopRequested.set(true) }) {
+                        Text("⏹ Parar")
+                    }
                 }
             }
         }

@@ -110,7 +110,7 @@ class RemyTools(
             .put(
                 tool(
                     "abrir_app",
-                    "Abre uma app pelo nome: whatsapp, whatsapp business, youtube, chrome, gmail, mapas, tiktok, facebook, instagram. Chama esta ferramenta sempre que o Felismino pedir para abrir uma destas apps; a app pede a aprovação dele automaticamente.",
+                    "Abre uma app pelo nome: qualquer app instalada pelo nome (ex.: whatsapp business, youtube, tiktok). Chama esta ferramenta sempre que o Felismino pedir para abrir uma destas apps; a app pede a aprovação dele automaticamente.",
                     JSONObject().put("nome", stringProp("Nome da app")),
                     listOf("nome")
                 )
@@ -155,6 +155,24 @@ class RemyTools(
                     listOf("texto")
                 )
             )
+            .put(
+                tool(
+                    "rolar_ecra",
+                    "Desliza o ecrã numa direcção: cima, baixo, esquerda ou direita. Requer acessibilidade e aprovação.",
+                    JSONObject().put("direcao", stringProp("cima, baixo, esquerda ou direita")),
+                    listOf("direcao")
+                )
+            )
+            .put(
+                tool(
+                    "toque_longo",
+                    "Toque longo no elemento com este texto exacto. Requer aprovação.",
+                    JSONObject().put("texto", stringProp("Texto exacto do elemento")),
+                    listOf("texto")
+                )
+            )
+            .put(tool("voltar", "Prime o botão Voltar do Android. Requer aprovação.", JSONObject(), emptyList()))
+            .put(tool("inicio", "Vai para o ecrã inicial do Android. Requer aprovação.", JSONObject(), emptyList()))
             .put(
                 tool(
                     "criar_lembrete",
@@ -258,6 +276,28 @@ class RemyTools(
                         service.typeText(args.optString("texto"))
                     )
                 }
+                "rolar_ecra" -> gated("rolar_ecra", args.optString("direcao")) {
+                    val service = RemyAccessibilityService.instance
+                        ?: return@gated accessibilityOff()
+                    JSONObject().put("rolado", service.swipe(args.optString("direcao")))
+                }
+                "toque_longo" -> gated("toque_longo", args.optString("texto")) {
+                    val service = RemyAccessibilityService.instance
+                        ?: return@gated accessibilityOff()
+                    JSONObject().put("toque_longo", service.longPressByText(args.optString("texto")))
+                }
+                "voltar" -> gated("voltar", "botão Voltar") {
+                    val service = RemyAccessibilityService.instance
+                        ?: return@gated accessibilityOff()
+                    JSONObject().put("voltou", service.globalAction(
+                        android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+                }
+                "inicio" -> gated("inicio", "ecrã inicial") {
+                    val service = RemyAccessibilityService.instance
+                        ?: return@gated accessibilityOff()
+                    JSONObject().put("inicio", service.globalAction(
+                        android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME))
+                }
                 "criar_lembrete" -> gated("criar_lembrete", args.optString("texto")) {
                     val minutes = args.optInt("minutos", 0)
                     require(minutes in 1..10080) { "Minutos fora do intervalo 1-10080" }
@@ -318,13 +358,26 @@ JSONObject().put("lembretes", JSONArray(store.listReminders().map { it.text }))
             "facebook" to "com.facebook.katana",
             "instagram" to "com.instagram.android"
         )
-        val pkg = packages[key]
-            ?: return JSONObject().put("erro", "App não conhecida: $name")
+        val pkg = packages[key] ?: findInstalledApp(key)
+            ?: return JSONObject().put("erro", "App não encontrada no telemóvel: $name")
         val intent = appContext.packageManager.getLaunchIntentForPackage(pkg)
             ?: return JSONObject().put("erro", "App não instalada: $name")
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         appContext.startActivity(intent)
         return JSONObject().put("aberto", name)
+    }
+
+    private fun findInstalledApp(key: String): String? {
+        val pm = appContext.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = pm.queryIntentActivities(intent, 0)
+        val exact = apps.firstOrNull {
+            it.loadLabel(pm).toString().trim().lowercase() == key
+        }
+        val partial = exact ?: apps.firstOrNull {
+            it.loadLabel(pm).toString().lowercase().contains(key)
+        }
+        return partial?.activityInfo?.packageName
     }
 
     private fun shareText(text: String): JSONObject {
@@ -373,6 +426,10 @@ JSONObject().put("lembretes", JSONArray(store.listReminders().map { it.text }))
             "ler_ecra",
             "tocar_texto",
             "escrever_texto",
+            "rolar_ecra",
+            "toque_longo",
+            "voltar",
+            "inicio",
             "criar_lembrete",
             "listar_lembretes",
             "info_aparelho"

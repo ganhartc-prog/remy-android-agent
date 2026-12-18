@@ -20,6 +20,7 @@ object GeminiProtocol {
             "Nunca inventes factos, preços, resultados ou capacidades que não tens. " +
             "Tens ferramentas: data/hora, calculadora, notas, memória durável, info do aparelho, e — com aprovação do Felismino no ecrã — abrir apps (abrir_app), abrir ligações (abrir_ligacao) e partilhar texto (partilhar_texto). " +
             "Quando ele pedir uma destas acções, CHAMA a ferramenta; nunca digas que não consegues abrir apps ou ligações, porque consegues através das ferramentas. A aprovação é pedida automaticamente pela app. " +
+            "Podes rolar o ecrã, toque longo, voltar e ir ao início (com aprovação). " +
             "Podes criar lembretes com criar_lembrete. " +
             "Para pesquisar no YouTube usa pesquisar_youtube (abre já com resultados). " +
             "Com a acessibilidade activada por ele, podes ler o ecrã (ler_ecra), tocar pelo texto (tocar_texto) e escrever em campos (escrever_texto), sempre com aprovação automática pedida pela app. Nunca senhas, códigos, pagamentos ou envios sem ele confirmar o conteúdo exacto. " +
@@ -132,6 +133,7 @@ class GeminiClient(
         history: List<ChatMessage>,
         tools: RemyTools?,
         memories: List<String> = emptyList(),
+        shouldStop: () -> Boolean = { false },
         onToolUsed: (String) -> Unit
     ): ModelResult {
         val contents = JSONArray(
@@ -139,6 +141,7 @@ class GeminiClient(
                 .getJSONArray("contents").toString()
         )
         repeat(MAX_TOOL_ROUNDS) {
+            if (shouldStop()) return ModelResult.Failure("Tarefa parada pelo Felismino.")
             val body = JSONObject(GeminiProtocol.buildRequestBody(history, tools, memories))
                 .put("contents", contents)
             val (code, responseText) = post(body.toString())
