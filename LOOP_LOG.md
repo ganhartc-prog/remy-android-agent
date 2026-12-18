@@ -36,3 +36,14 @@
 - GitHub Actions run 4: **success** — `testDebugUnitTest`, `lintDebug` e `assembleDebug` passaram; artefacto `remy-agente-debug` publicado.
 - Run: https://github.com/ganhartc-prog/remy-android-agent/actions/runs/50245726321
 - Pendente: instalação/teste no ZTE pelo utilizador e aprovação do LOOP 2.
+
+## LOOP 2 — Chat local persistente
+
+- Estado: construído, publicado e CI verde; instalação/teste no ZTE pendente do utilizador
+- Aprovação: Felismino aprovou em 2026-12-18
+- Implementado: separador Conversas; criar, listar, abrir e apagar conversa (com confirmação); enviar mensagens; título automático da primeira mensagem; persistência local em SQLite (sem dependências novas, sem rede, sem permissões); resposta local honesta a indicar que o modelo entra no LOOP 3
+- Versão: `0.2.0-loop2` (versionCode 2)
+- Testes: 8 testes unitários OK (JUnit local); lint 0 erros
+- APK debug SHA-256: `25d09083f5059081cc8bcf0ea7e7be0c5692643faac0b43a2dfcaba4dc671aa5`
+- GitHub: commit de snapshot `f5343b74e5c5cbd5997058772f182bdc6aba32fb`; Actions run 5 success — https://github.com/ganhartc-prog/remy-android-agent/actions/runs/50247263540
+- Próximo passo: teste no ZTE (criar conversa, enviar, fechar e reabrir a app, confirmar persistência) e aprovação do LOOP 3
