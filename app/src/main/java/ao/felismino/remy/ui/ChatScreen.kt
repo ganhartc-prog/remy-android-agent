@@ -47,6 +47,7 @@ import ao.felismino.remy.chat.Conversation
 import ao.felismino.remy.model.GeminiClient
 import ao.felismino.remy.model.ModelResult
 import ao.felismino.remy.model.ModelSettings
+import ao.felismino.remy.tools.RemyTools
 import android.os.Handler
 import android.os.Looper
 import java.text.SimpleDateFormat
@@ -230,8 +231,10 @@ fun ChatScreen(padding: PaddingValues) {
                             conversations = store.listConversations()
                             val history = messages
                             val client = GeminiClient(apiKey, modelSettings.modelName)
+                            val tools = RemyTools(context, store)
                             Thread {
-                                val reply = when (val result = client.generate(history)) {
+                                val result = client.generateWithTools(history, tools) {}
+                                val reply = when (result) {
                                     is ModelResult.Success -> result.text
                                     is ModelResult.Failure -> "⚠️ " + result.message
                                 }

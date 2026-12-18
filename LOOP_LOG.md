@@ -60,4 +60,14 @@
 - Privacidade declarada na app: no nível gratuito a Google pode usar o conteúdo para melhorar os produtos.
 - Versão 0.3.0-loop3 (versionCode 3).
 - Evidência local: lint 0 erros; 11 testes unitários OK; APK debug SHA-256 `dec6fd6e4547a8f3077bf083480d07df837ed2c8d0b14f8b31e376b3b1c5d986`.
-- Pendente: teste no ZTE com chave real criada pelo Felismino; aprovação do LOOP 4 (ferramentas e loop de agente).
+- Confirmado no ZTE pelo Felismino em 2026-12-18: instalou, ligou a chave e o modelo respondeu. LOOP 4 aprovado.
+
+## LOOP 4 — ferramentas e loop de agente (2026-12-18)
+
+- Hipótese: o modelo passa a agir no telemóvel com ferramentas locais seguras, sem custo nem permissões novas.
+- Ferramentas: `data_hora_atual`, `calcular` (parser aritmético próprio, sem eval), `guardar_nota`, `listar_notas` (SQLite, migração v2), `info_aparelho` (modelo, Android, bateria).
+- Loop de agente: function calling do Gemini, máximo 5 rondas, resultados devolvidos como functionResponse; erros de ferramenta voltam ao modelo como dado.
+- Nenhuma ferramenta envia, publica, apaga ou paga. Acções de risco continuam para loops seguintes com aprovação explícita.
+- Versão 0.4.0-loop4 (versionCode 4).
+- Evidência local: lint 0 erros; 15 testes unitários OK; APK debug SHA-256 `1209b12deb80d7ad1af71f7238eee54ce0e56f4279299c291ec53e198312dd82`.
+- Pendente: teste das ferramentas no ZTE; aprovação do LOOP 5 (memória editável).

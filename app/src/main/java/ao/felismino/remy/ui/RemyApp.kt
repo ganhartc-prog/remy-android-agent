@@ -229,7 +229,7 @@ private fun HomeScreen(padding: PaddingValues) {
         }
         item {
             Text(
-                text = "O Remy já conversa com o Gemini gratuito usando a tua chave. Ferramentas entram no LOOP 4.",
+                text = "O Remy já conversa com o Gemini gratuito usando a tua chave. Memória editável entra no LOOP 5.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 8.dp)
@@ -249,7 +249,7 @@ private fun HeroCard() {
         )
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
-            StatusPill("Motor Gemini gratuito · chave tua", dark = true)
+            StatusPill("Ferramentas locais activas", dark = true)
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "Olá, Felismino.",

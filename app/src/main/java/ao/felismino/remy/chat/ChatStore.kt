@@ -85,10 +85,41 @@ class ChatStore(context: Context) :
         db.execSQL(
             "CREATE INDEX messages_conversation_idx ON messages(conversation_id, created_at)"
         )
+        createNotesTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // No migrations yet: version 1 is the first schema.
+        if (oldVersion < 2) createNotesTable(db)
+    }
+
+    private fun createNotesTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS notes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                body TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+    }
+
+    fun addNote(text: String) {
+        val values = ContentValues().apply {
+            put("body", text.trim())
+            put("created_at", System.currentTimeMillis())
+        }
+        writableDatabase.insertOrThrow("notes", null, values)
+    }
+
+    fun listNotes(): List<String> {
+        val notes = mutableListOf<String>()
+        readableDatabase.query(
+            "notes", arrayOf("body"), null, null, null, null, "created_at DESC", "50"
+        ).use { cursor ->
+            while (cursor.moveToNext()) notes += cursor.getString(0)
+        }
+        return notes
     }
 
     override fun onConfigure(db: SQLiteDatabase) {
@@ -209,6 +240,6 @@ class ChatStore(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "remy-chat.db"
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
     }
 }

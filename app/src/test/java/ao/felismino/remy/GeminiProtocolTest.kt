@@ -15,7 +15,7 @@ class GeminiProtocolTest {
     @Test
     fun systemPromptIsHonestAboutCurrentLimits() {
         assertTrue(GeminiProtocol.SYSTEM_PROMPT.contains("português"))
-        assertTrue(GeminiProtocol.SYSTEM_PROMPT.contains("não controlas o telefone"))
+        assertTrue(GeminiProtocol.SYSTEM_PROMPT.contains("ferramentas locais"))
     }
 
     @Test

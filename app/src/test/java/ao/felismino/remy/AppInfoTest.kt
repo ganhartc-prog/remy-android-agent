@@ -7,10 +7,10 @@ import org.junit.Test
 
 class AppInfoTest {
     @Test
-    fun loopThreeIdentityIsStable() {
+    fun loopFourIdentityIsStable() {
         assertEquals("Remy Agente", AppInfo.APP_NAME)
-        assertEquals("LOOP 3", AppInfo.CURRENT_LOOP)
-        assertEquals("0.3.0-loop3", AppInfo.VERSION_NAME)
+        assertEquals("LOOP 4", AppInfo.CURRENT_LOOP)
+        assertEquals("0.4.0-loop4", AppInfo.VERSION_NAME)
     }
 
     @Test
@@ -20,14 +20,14 @@ class AppInfoTest {
     }
 
     @Test
-    fun roadmapOnlyClaimsLoopsUpToThreeAreActive() {
-        assertEquals(5, AppInfo.capabilities.size)
-        assertEquals("LOOP 3", AppInfo.capabilities.first().loop)
+    fun roadmapOnlyClaimsLoopsUpToFourAreActive() {
+        assertEquals(6, AppInfo.capabilities.size)
+        assertEquals("LOOP 4", AppInfo.capabilities.first().loop)
         assertTrue(
-            AppInfo.capabilities.take(2).all { it.status.startsWith("Activo") }
+            AppInfo.capabilities.take(3).all { it.status.startsWith("Activo") }
         )
         assertFalse(
-            AppInfo.capabilities.drop(2).any { it.status.startsWith("Activo") }
+            AppInfo.capabilities.drop(3).any { it.status.startsWith("Activo") }
         )
     }
 

@@ -4,7 +4,7 @@ Agente pessoal Android nativo e original, construído por loops aprovados para F
 
 ## Estado
 
-**LOOP 3 — motor de modelo gratuito**
+**LOOP 4 — ferramentas e loop de agente**
 
 - Kotlin + Jetpack Compose + Material 3;
 - ecrã inicial, Conversas e Definições;
@@ -16,7 +16,7 @@ Agente pessoal Android nativo e original, construído por loops aprovados para F
 - nenhuma subscrição ou billing activado pela app;
 - testes unitários, lint e APK debug por GitHub Actions.
 
-Ferramentas entram no LOOP 4. Memória, ferramentas, aprovações, rotinas e controlo consentido do telefone entram em loops posteriores, sempre com testes e aprovação.
+Memória editável entra no LOOP 5. Memória, ferramentas, aprovações, rotinas e controlo consentido do telefone entram em loops posteriores, sempre com testes e aprovação.
 
 ## Requisitos de build
 
