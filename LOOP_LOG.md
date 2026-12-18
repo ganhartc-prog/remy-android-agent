@@ -90,3 +90,8 @@
 - Recusa volta ao modelo como resultado; instruído a não insistir.
 - Versão 0.6.0-loop6 (versionCode 6). Lint 0 erros; 15 testes OK.
 - Pendente: teste no ZTE; aprovação do LOOP 7 (AccessibilityService consentido).
+
+### Correcção LOOP 6 (0.6.1) — 2026-12-18
+
+- Teste no ZTE: o modelo respondeu em texto que não conseguia abrir WhatsApp/YouTube em vez de chamar `abrir_app`. Causa: system prompt antigo (LOOP 4) dizia que não controlava apps.
+- Correcção: system prompt lista as ferramentas de aprovação e ordena chamar a ferramenta; descrição de `abrir_app` reforçada. Versão 0.6.1-loop6 (versionCode 7).

@@ -15,7 +15,8 @@ class GeminiProtocolTest {
     @Test
     fun systemPromptIsHonestAboutCurrentLimits() {
         assertTrue(GeminiProtocol.SYSTEM_PROMPT.contains("português"))
-        assertTrue(GeminiProtocol.SYSTEM_PROMPT.contains("ferramentas locais"))
+        assertTrue(GeminiProtocol.SYSTEM_PROMPT.contains("abrir_app"))
+        assertTrue(GeminiProtocol.SYSTEM_PROMPT.contains("nunca digas que não consegues"))
     }
 
     @Test

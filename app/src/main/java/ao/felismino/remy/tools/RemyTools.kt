@@ -108,7 +108,7 @@ class RemyTools(
             .put(
                 tool(
                     "abrir_app",
-                    "Abre uma app conhecida pelo nome (whatsapp, youtube, chrome, gmail, mapas, tiktok, facebook, instagram). Requer aprovação.",
+                    "Abre uma app pelo nome: whatsapp, youtube, chrome, gmail, mapas, tiktok, facebook, instagram. Chama esta ferramenta sempre que o Felismino pedir para abrir uma destas apps; a app pede a aprovação dele automaticamente.",
                     JSONObject().put("nome", stringProp("Nome da app")),
                     listOf("nome")
                 )
