@@ -47,6 +47,7 @@ import ao.felismino.remy.chat.Conversation
 import ao.felismino.remy.model.GeminiClient
 import ao.felismino.remy.model.ModelResult
 import ao.felismino.remy.model.ModelSettings
+import ao.felismino.remy.model.OpenAiClient
 import ao.felismino.remy.tools.RemyTools
 import android.app.Activity
 import android.content.Intent
@@ -259,7 +260,6 @@ fun ChatScreen(padding: PaddingValues) {
                             )
                             conversations = store.listConversations()
                             val history = messages
-                            val client = GeminiClient(apiKey, modelSettings.modelName)
                             val tools = RemyTools(context, store) { _, detail ->
                                 val latch = java.util.concurrent.CountDownLatch(1)
                                 var decision = false
@@ -274,7 +274,19 @@ fun ChatScreen(padding: PaddingValues) {
                             }
                             Thread {
                                 val memories = store.listMemories().map { it.body }
-                                val result = client.generateWithTools(history, tools, memories, shouldStop = { stopRequested.get() }) {}
+                                modelSettings.countUsage()
+                                val result = when (modelSettings.provider) {
+                                    ModelSettings.PROVIDER_GROQ -> OpenAiClient(
+                                        apiKey, modelSettings.modelName,
+                                        "https://api.groq.com/openai/v1"
+                                    ).generateWithTools(history, tools, memories) { stopRequested.get() }
+                                    ModelSettings.PROVIDER_OPENROUTER -> OpenAiClient(
+                                        apiKey, modelSettings.modelName,
+                                        "https://openrouter.ai/api/v1"
+                                    ).generateWithTools(history, tools, memories) { stopRequested.get() }
+                                    else -> GeminiClient(apiKey, modelSettings.modelName)
+                                        .generateWithTools(history, tools, memories, shouldStop = { stopRequested.get() }) {}
+                                }
                                 val reply = when (result) {
                                     is ModelResult.Success -> result.text
                                     is ModelResult.Failure -> "⚠️ " + result.message

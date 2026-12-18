@@ -537,7 +537,36 @@ private fun ModelSettingsCard() {
         border = CardDefaults.outlinedCardBorder()
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-            Text("Motor de modelo — Gemini gratuito", style = MaterialTheme.typography.titleLarge)
+            Text("Motor de modelo — provedores gratuitos", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            var provider by remember { mutableStateOf(settings.provider) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    ModelSettings.PROVIDER_GEMINI to "Gemini",
+                    ModelSettings.PROVIDER_GROQ to "Groq",
+                    ModelSettings.PROVIDER_OPENROUTER to "OpenRouter"
+                ).forEach { (id, label) ->
+                    if (provider == id) {
+                        Button(onClick = {}) { Text(label) }
+                    } else {
+                        OutlinedButton(onClick = {
+                            settings.provider = id
+                            provider = id
+                            hasKey = settings.hasApiKey()
+                            modelDraft = settings.modelName
+                            feedback = "Provedor: $label. Cola a chave gratuita dele e guarda."
+                        }) { Text(label) }
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Pedidos ao modelo neste telemóvel: ${settings.usageCount}. " +
+                    "Chaves gratuitas: Gemini em aistudio.google.com/apikey, " +
+                    "Groq em console.groq.com, OpenRouter em openrouter.ai (modelos :free).",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(Modifier.height(6.dp))
             Text(
                 if (hasKey) {

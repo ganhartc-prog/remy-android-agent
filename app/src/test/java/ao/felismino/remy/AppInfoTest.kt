@@ -9,8 +9,8 @@ class AppInfoTest {
     @Test
     fun loopSevenIdentityIsStable() {
         assertEquals("Remy Agente", AppInfo.APP_NAME)
-        assertEquals("LOOP 13", AppInfo.CURRENT_LOOP)
-        assertEquals("1.3.1-loop13", AppInfo.VERSION_NAME)
+        assertEquals("LOOP 14", AppInfo.CURRENT_LOOP)
+        assertEquals("1.4.0-loop14", AppInfo.VERSION_NAME)
     }
 
     @Test

@@ -16,8 +16,8 @@ data class CapabilityStatus(
 
 object AppInfo {
     const val APP_NAME = "Remy Agente"
-    const val VERSION_NAME = "1.3.1-loop13"
-    const val CURRENT_LOOP = "LOOP 13"
+    const val VERSION_NAME = "1.4.0-loop14"
+    const val CURRENT_LOOP = "LOOP 14"
     const val TARGET_DEVICE = "ZTE Blade V50 Design / ZTE 8050"
     const val MODEL_STATUS = "Gemini gratuito com a tua chave"
     const val PERMISSION_STATUS = "Internet para falar com o modelo; nenhuma especial"
