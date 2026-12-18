@@ -38,7 +38,9 @@ jobs:
           "$SDKMANAGER" "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
 
       - name: Test, lint and assemble debug APK
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
 
       - name: Record APK checksum
         shell: bash
