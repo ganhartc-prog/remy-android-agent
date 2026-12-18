@@ -124,6 +124,14 @@ class RemyTools(
             )
             .put(
                 tool(
+                    "pesquisar_youtube",
+                    "Abre o YouTube já com a pesquisa feita pelo termo. Usa quando pedirem para pesquisar/procurar algo no YouTube. Requer aprovação.",
+                    JSONObject().put("termo", stringProp("Termo de pesquisa, ex.: MrBeast")),
+                    listOf("termo")
+                )
+            )
+            .put(
+                tool(
                     "ler_ecra",
                     "Lê os textos visíveis no ecrã actual (requer acessibilidade activada pelo Felismino e aprovação dele). Nunca lê senhas.",
                     JSONObject(),
@@ -201,6 +209,14 @@ class RemyTools(
                 }
                 "partilhar_texto" -> gated("partilhar_texto", args.optString("texto")) {
                     shareText(args.optString("texto"))
+                }
+                "pesquisar_youtube" -> gated("pesquisar_youtube", args.optString("termo")) {
+                    val term = args.optString("termo").trim()
+                    require(term.isNotEmpty()) { "Termo vazio" }
+                    openUrl(
+                        "https://www.youtube.com/results?search_query=" +
+                            java.net.URLEncoder.encode(term, "UTF-8")
+                    )
                 }
                 "ler_ecra" -> gated("ler_ecra", "textos visíveis no ecrã") {
                     val service = RemyAccessibilityService.instance
@@ -321,6 +337,7 @@ class RemyTools(
             "abrir_ligacao",
             "abrir_app",
             "partilhar_texto",
+            "pesquisar_youtube",
             "ler_ecra",
             "tocar_texto",
             "escrever_texto",
