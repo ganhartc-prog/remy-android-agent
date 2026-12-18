@@ -109,7 +109,7 @@ class RemyTools(
             .put(
                 tool(
                     "abrir_app",
-                    "Abre uma app pelo nome: whatsapp, youtube, chrome, gmail, mapas, tiktok, facebook, instagram. Chama esta ferramenta sempre que o Felismino pedir para abrir uma destas apps; a app pede a aprovação dele automaticamente.",
+                    "Abre uma app pelo nome: whatsapp, whatsapp business, youtube, chrome, gmail, mapas, tiktok, facebook, instagram. Chama esta ferramenta sempre que o Felismino pedir para abrir uma destas apps; a app pede a aprovação dele automaticamente.",
                     JSONObject().put("nome", stringProp("Nome da app")),
                     listOf("nome")
                 )
@@ -259,6 +259,9 @@ class RemyTools(
         val key = name.trim().lowercase()
         val packages = mapOf(
             "whatsapp" to "com.whatsapp",
+            "whatsapp business" to "com.whatsapp.w4b",
+            "whatsappbusiness" to "com.whatsapp.w4b",
+            "business" to "com.whatsapp.w4b",
             "youtube" to "com.google.android.youtube",
             "chrome" to "com.android.chrome",
             "gmail" to "com.google.android.gm",

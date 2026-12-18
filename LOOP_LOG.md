@@ -104,3 +104,8 @@
 - A app nunca activa o serviço sozinha; sem activação, as ferramentas devolvem erro accionável.
 - Versão 0.7.0-loop7 (versionCode 8). Lint 0 erros; 15 testes OK.
 - Pendente: activação e teste no ZTE; aprovação do LOOP 8 (rotinas/lembretes).
+
+### Correcção LOOP 7 (0.7.1) — WhatsApp Business
+
+- Teste no ZTE: «abrir o WhatsApp Business» falhou; só existia o WhatsApp normal no mapa de apps.
+- Adicionados alias `whatsapp business` -> `com.whatsapp.w4b` e `<queries>` no manifesto para visibilidade de pacotes. Versão 0.7.1-loop7 (versionCode 9).
