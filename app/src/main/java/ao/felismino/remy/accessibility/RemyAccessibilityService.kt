@@ -174,6 +174,37 @@ class RemyAccessibilityService : AccessibilityService() {
         else "Toquei em '${expected.label}', mas o ecrã parece igual."
     }
 
+    /** Screenshot as JPEG base64 (downscaled), or null. Approval-gated by caller. */
+    fun screenshotBase64(): String? {
+        if (android.os.Build.VERSION.SDK_INT < 30) return null
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var result: String? = null
+        takeScreenshot(
+            android.view.Display.DEFAULT_DISPLAY,
+            { command -> Thread(command).start() },
+            object : TakeScreenshotCallback {
+                override fun onSuccess(screenshot: ScreenshotResult) {
+                    try {
+                        val buffer = screenshot.hardwareBuffer
+                        val bitmap = android.graphics.Bitmap.wrapHardwareBuffer(buffer, screenshot.colorSpace)
+                        if (bitmap != null) {
+                            val scaled = android.graphics.Bitmap.createScaledBitmap(
+                                bitmap, bitmap.width / 2, bitmap.height / 2, true)
+                            val out = java.io.ByteArrayOutputStream()
+                            scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, out)
+                            result = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                        }
+                        buffer.close()
+                    } catch (_: Exception) {
+                    } finally { latch.countDown() }
+                }
+                override fun onFailure(errorCode: Int) { latch.countDown() }
+            }
+        )
+        latch.await(10, java.util.concurrent.TimeUnit.SECONDS)
+        return result
+    }
+
     companion object {
         @Volatile
         var instance: RemyAccessibilityService? = null

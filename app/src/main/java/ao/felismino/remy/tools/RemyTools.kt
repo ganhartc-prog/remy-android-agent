@@ -8,6 +8,9 @@ import android.net.Uri
 import android.os.Build
 import ao.felismino.remy.accessibility.RemyAccessibilityService
 import ao.felismino.remy.chat.ChatStore
+import ao.felismino.remy.model.GeminiClient
+import ao.felismino.remy.model.ModelResult
+import ao.felismino.remy.model.ModelSettings
 import ao.felismino.remy.reminders.Reminders
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -157,6 +160,14 @@ class RemyTools(
             )
             .put(
                 tool(
+                    "ver_ecra",
+                    "Tira uma captura do ecrã e descreve-a visualmente respondendo à pergunta. Requer acessibilidade e aprovação. A imagem vai para o Gemini.",
+                    JSONObject().put("pergunta", stringProp("O que queres saber do ecrã")),
+                    listOf("pergunta")
+                )
+            )
+            .put(
+                tool(
                     "tocar_elemento",
                     "Toca no elemento numerado da última leitura do ecrã (ler_ecra). Valida ao vivo antes de tocar. Requer aprovação.",
                     JSONObject().put("numero", JSONObject().put("type", "integer").put("description", "Número do elemento")),
@@ -288,6 +299,20 @@ class RemyTools(
                         "escrito",
                         service.typeText(args.optString("texto"))
                     )
+                }
+                "ver_ecra" -> gated("ver_ecra", "captura do ecrã") {
+                    val service = RemyAccessibilityService.instance
+                        ?: return@gated accessibilityOff()
+                    val image = service.screenshotBase64()
+                        ?: return@gated JSONObject().put("erro", "Captura falhou (ecrã protegido ou acessibilidade sem permissão de captura; desactiva e volta a activar o serviço).")
+                    val settings = ModelSettings(appContext)
+                    val key = settings.apiKey()
+                        ?: return@gated JSONObject().put("erro", "Sem chave Gemini.")
+                    when (val r = GeminiClient(key, settings.modelName)
+                        .describeImage(image, args.optString("pergunta"))) {
+                        is ModelResult.Success -> JSONObject().put("descricao", r.text)
+                        is ModelResult.Failure -> JSONObject().put("erro", r.message)
+                    }
                 }
                 "tocar_elemento" -> gated("tocar_elemento", "elemento " + args.optInt("numero")) {
                     val service = RemyAccessibilityService.instance
@@ -444,6 +469,7 @@ JSONObject().put("lembretes", JSONArray(store.listReminders().map { it.text }))
             "ler_ecra",
             "tocar_texto",
             "escrever_texto",
+            "ver_ecra",
             "tocar_elemento",
             "rolar_ecra",
             "toque_longo",
