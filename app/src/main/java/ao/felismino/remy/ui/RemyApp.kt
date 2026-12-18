@@ -256,7 +256,7 @@ private fun HeroCard() {
         )
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
-            StatusPill("Memória editável activa", dark = true)
+            StatusPill("Aprovações activas", dark = true)
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "Olá, Felismino.",
@@ -376,6 +376,7 @@ private fun SettingsScreen(padding: PaddingValues) {
             )
         }
         item { ModelSettingsCard() }
+        item { ActionLogCard() }
         item {
             SettingsCard(
                 title = "Privacidade e custo",
@@ -449,6 +450,39 @@ private fun SettingsCard(title: String, rows: List<Pair<String, String>>) {
     }
 }
 
+
+@Composable
+private fun ActionLogCard() {
+    val context = LocalContext.current
+    val entries = remember {
+        ao.felismino.remy.chat.ChatStore(context).listActionLog()
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = CardDefaults.outlinedCardBorder()
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text("Registo de acções", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(6.dp))
+            if (entries.isEmpty()) {
+                Text(
+                    "Ainda nenhuma acção com aprovação. Abrir apps, ligações ou partilhar aparece aqui.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                entries.take(10).forEach { entry ->
+                    Text(
+                        "${if (entry.decision == "aprovado") "✅" else "⛔"} ${entry.action}: ${entry.detail}",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun ModelSettingsCard() {

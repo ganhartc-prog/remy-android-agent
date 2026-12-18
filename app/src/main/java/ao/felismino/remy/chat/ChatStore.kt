@@ -5,6 +5,13 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
+data class ActionLogEntry(
+    val action: String,
+    val detail: String,
+    val decision: String,
+    val createdAt: Long
+)
+
 data class MemoryItem(
     val id: Long,
     val body: String,
@@ -93,11 +100,13 @@ class ChatStore(context: Context) :
         )
         createNotesTable(db)
         createMemoriesTable(db)
+        createActionLogTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createNotesTable(db)
         if (oldVersion < 3) createMemoriesTable(db)
+        if (oldVersion < 4) createActionLogTable(db)
     }
 
     private fun createNotesTable(db: SQLiteDatabase) {
@@ -158,6 +167,46 @@ class ChatStore(context: Context) :
 
     fun deleteMemory(id: Long) {
         writableDatabase.delete("memories", "id = ?", arrayOf(id.toString()))
+    }
+
+    private fun createActionLogTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS action_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                action TEXT NOT NULL,
+                detail TEXT NOT NULL,
+                decision TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+    }
+
+    fun logAction(action: String, detail: String, decision: String) {
+        val values = ContentValues().apply {
+            put("action", action)
+            put("detail", detail)
+            put("decision", decision)
+            put("created_at", System.currentTimeMillis())
+        }
+        writableDatabase.insertOrThrow("action_log", null, values)
+    }
+
+    fun listActionLog(): List<ActionLogEntry> {
+        val items = mutableListOf<ActionLogEntry>()
+        readableDatabase.query(
+            "action_log", arrayOf("action", "detail", "decision", "created_at"),
+            null, null, null, null, "created_at DESC", "50"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                items += ActionLogEntry(
+                    cursor.getString(0), cursor.getString(1),
+                    cursor.getString(2), cursor.getLong(3)
+                )
+            }
+        }
+        return items
     }
 
     fun addNote(text: String) {
@@ -296,6 +345,6 @@ class ChatStore(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "remy-chat.db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 4
     }
 }

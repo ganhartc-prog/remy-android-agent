@@ -28,7 +28,8 @@ class CalculatorTest {
     fun toolRegistryIsLocalAndSafe() {
         assertTrue(RemyTools.TOOL_NAMES.contains("calcular"))
         assertTrue(RemyTools.TOOL_NAMES.contains("guardar_nota"))
-        assertEquals(7, RemyTools.TOOL_NAMES.size)
+        assertEquals(10, RemyTools.TOOL_NAMES.size)
+        assertTrue(RemyTools.TOOL_NAMES.contains("abrir_app"))
         assertTrue(RemyTools.TOOL_NAMES.contains("guardar_memoria"))
     }
 }

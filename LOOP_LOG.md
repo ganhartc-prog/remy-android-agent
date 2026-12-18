@@ -80,4 +80,13 @@
 - Apagar memória é acção do utilizador na UI; o modelo não tem ferramenta de apagar.
 - Versão 0.5.0-loop5 (versionCode 5).
 - Evidência local: lint 0 erros; 15 testes unitários OK; APK debug SHA-256 a registar na entrega.
-- Pendente: teste no ZTE; aprovação do LOOP 6 (segurança de acções e aprovações).
+- Confirmado no ZTE pelo Felismino em 2026-12-18: memória OK. LOOP 6 aprovado.
+
+## LOOP 6 — segurança de acções e aprovações (2026-12-18)
+
+- Hipótese: o Remy pode agir fora da app apenas com aprovação explícita no ecrã, decisão registada.
+- Ferramentas com aprovação: `abrir_ligacao` (só http/https), `abrir_app` (lista conhecida de apps), `partilhar_texto` (folha de partilha; nunca envia sozinho).
+- Diálogo Aprovar/Recusar bloqueia a ferramenta até decisão (timeout 120 s = recusa). Registo em `action_log` (SQLite v4), visível nas Definições.
+- Recusa volta ao modelo como resultado; instruído a não insistir.
+- Versão 0.6.0-loop6 (versionCode 6). Lint 0 erros; 15 testes OK.
+- Pendente: teste no ZTE; aprovação do LOOP 7 (AccessibilityService consentido).

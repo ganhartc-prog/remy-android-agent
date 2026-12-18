@@ -67,6 +67,9 @@ fun ChatScreen(padding: PaddingValues) {
     var showList by rememberSaveable { mutableStateOf(true) }
     var pendingDelete by remember { mutableStateOf<Conversation?>(null) }
     var sending by remember { mutableStateOf(false) }
+    var pendingApproval by remember {
+        mutableStateOf<Pair<String, (Boolean) -> Unit>?>(null)
+    }
 
     fun refresh(selectId: Long? = selectedId) {
         conversations = store.listConversations()
@@ -231,7 +234,18 @@ fun ChatScreen(padding: PaddingValues) {
                             conversations = store.listConversations()
                             val history = messages
                             val client = GeminiClient(apiKey, modelSettings.modelName)
-                            val tools = RemyTools(context, store)
+                            val tools = RemyTools(context, store) { _, detail ->
+                                val latch = java.util.concurrent.CountDownLatch(1)
+                                var decision = false
+                                Handler(Looper.getMainLooper()).post {
+                                    pendingApproval = detail to { approved ->
+                                        decision = approved
+                                        latch.countDown()
+                                    }
+                                }
+                                latch.await(120, java.util.concurrent.TimeUnit.SECONDS)
+                                decision
+                            }
                             Thread {
                                 val memories = store.listMemories().map { it.body }
                                 val result = client.generateWithTools(history, tools, memories) {}
@@ -256,6 +270,33 @@ fun ChatScreen(padding: PaddingValues) {
                 }
             }
         }
+    }
+
+    pendingApproval?.let { (detail, decide) ->
+        AlertDialog(
+            onDismissRequest = {
+                pendingApproval = null
+                decide(false)
+            },
+            title = { Text("Aprovar acção?") },
+            text = { Text("O Remy quer executar:\n\n$detail") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingApproval = null
+                    decide(true)
+                }) {
+                    Text("Aprovar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    pendingApproval = null
+                    decide(false)
+                }) {
+                    Text("Recusar")
+                }
+            }
+        )
     }
 
     pendingDelete?.let { conversation ->

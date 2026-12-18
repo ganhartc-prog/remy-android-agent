@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.net.Uri
 import android.os.Build
 import ao.felismino.remy.chat.ChatStore
 import java.text.SimpleDateFormat
@@ -17,7 +18,11 @@ import org.json.JSONObject
  * nothing, and cannot send, publish, delete or pay anything. Risky actions
  * stay behind explicit approval in later loops.
  */
-class RemyTools(context: Context, private val store: ChatStore) {
+class RemyTools(
+    context: Context,
+    private val store: ChatStore,
+    private val approvalHandler: (title: String, detail: String) -> Boolean = { _, _ -> false }
+) {
     private val appContext = context.applicationContext
 
     fun declarations(): JSONArray {
@@ -94,6 +99,30 @@ class RemyTools(context: Context, private val store: ChatStore) {
             )
             .put(
                 tool(
+                    "abrir_ligacao",
+                    "Abre uma ligação web no navegador. Requer aprovação do Felismino no ecrã.",
+                    JSONObject().put("url", stringProp("URL completa, começa por https://")),
+                    listOf("url")
+                )
+            )
+            .put(
+                tool(
+                    "abrir_app",
+                    "Abre uma app conhecida pelo nome (whatsapp, youtube, chrome, gmail, mapas, tiktok, facebook, instagram). Requer aprovação.",
+                    JSONObject().put("nome", stringProp("Nome da app")),
+                    listOf("nome")
+                )
+            )
+            .put(
+                tool(
+                    "partilhar_texto",
+                    "Abre a folha de partilha do Android com um texto para o Felismino escolher o destino. Requer aprovação. Nunca envia sozinho.",
+                    JSONObject().put("texto", stringProp("Texto a partilhar")),
+                    listOf("texto")
+                )
+            )
+            .put(
+                tool(
                     "info_aparelho",
                     "Devolve modelo do telemóvel, versão do Android e nível de bateria.",
                     JSONObject(),
@@ -139,12 +168,77 @@ class RemyTools(context: Context, private val store: ChatStore) {
                     "memorias",
                     JSONArray(store.listMemories().map { it.body })
                 )
+                "abrir_ligacao" -> gated("abrir_ligacao", args.optString("url")) {
+                    openUrl(args.optString("url"))
+                }
+                "abrir_app" -> gated("abrir_app", args.optString("nome")) {
+                    openApp(args.optString("nome"))
+                }
+                "partilhar_texto" -> gated("partilhar_texto", args.optString("texto")) {
+                    shareText(args.optString("texto"))
+                }
                 "info_aparelho" -> deviceInfo()
                 else -> JSONObject().put("erro", "Ferramenta desconhecida: $name")
             }
         } catch (e: Exception) {
             JSONObject().put("erro", e.message ?: "Falha na ferramenta $name")
         }
+    }
+
+    /** Runs [block] only after explicit on-screen approval; logs the decision. */
+    private fun gated(action: String, detail: String, block: () -> JSONObject): JSONObject {
+        val approved = approvalHandler("Aprovar acção?", "$action: $detail")
+        store.logAction(action, detail, if (approved) "aprovado" else "recusado")
+        if (!approved) {
+            return JSONObject().put(
+                "resultado",
+                "O Felismino recusou esta acção. Não insistas; pergunta o que prefere."
+            )
+        }
+        return block()
+    }
+
+    private fun openUrl(url: String): JSONObject {
+        val clean = url.trim()
+        require(clean.startsWith("https://") || clean.startsWith("http://")) {
+            "Ligação inválida: $url"
+        }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(clean))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        appContext.startActivity(intent)
+        return JSONObject().put("aberto", clean)
+    }
+
+    private fun openApp(name: String): JSONObject {
+        val key = name.trim().lowercase()
+        val packages = mapOf(
+            "whatsapp" to "com.whatsapp",
+            "youtube" to "com.google.android.youtube",
+            "chrome" to "com.android.chrome",
+            "gmail" to "com.google.android.gm",
+            "mapas" to "com.google.android.apps.maps",
+            "tiktok" to "com.zhiliaoapp.musically",
+            "facebook" to "com.facebook.katana",
+            "instagram" to "com.instagram.android"
+        )
+        val pkg = packages[key]
+            ?: return JSONObject().put("erro", "App não conhecida: $name")
+        val intent = appContext.packageManager.getLaunchIntentForPackage(pkg)
+            ?: return JSONObject().put("erro", "App não instalada: $name")
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        appContext.startActivity(intent)
+        return JSONObject().put("aberto", name)
+    }
+
+    private fun shareText(text: String): JSONObject {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        val chooser = Intent.createChooser(send, "Partilhar com…")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        appContext.startActivity(chooser)
+        return JSONObject().put("resultado", "Folha de partilha aberta; o Felismino escolhe o destino.")
     }
 
     private fun deviceInfo(): JSONObject {
@@ -169,6 +263,9 @@ class RemyTools(context: Context, private val store: ChatStore) {
             "listar_notas",
             "guardar_memoria",
             "listar_memorias",
+            "abrir_ligacao",
+            "abrir_app",
+            "partilhar_texto",
             "info_aparelho"
         )
     }
