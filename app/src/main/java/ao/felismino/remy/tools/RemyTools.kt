@@ -13,8 +13,10 @@ import ao.felismino.remy.model.ModelResult
 import ao.felismino.remy.model.ModelSettings
 import ao.felismino.remy.reminders.Reminders
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -161,7 +163,7 @@ class RemyTools(
             .put(
                 tool(
                     "ver_ecra",
-                    "Tira uma captura do ecrã e descreve-a visualmente respondendo à pergunta. Requer acessibilidade e aprovação. A imagem vai para o Gemini.",
+                    "Tira uma captura do ecrã e descreve-a visualmente respondendo à pergunta. Requer acessibilidade e aprovação. A imagem vai para o Gemini (apenas com o provedor Gemini activo).",
                     JSONObject().put("pergunta", stringProp("O que queres saber do ecrã")),
                     listOf("pergunta")
                 )
@@ -308,18 +310,36 @@ class RemyTools(
                         service.typeText(args.optString("texto"))
                     )
                 }
-                "ver_ecra" -> gated("ver_ecra", "captura do ecrã") {
-                    val service = RemyAccessibilityService.instance
-                        ?: return@gated accessibilityOff()
-                    val image = service.screenshotBase64()
-                        ?: return@gated JSONObject().put("erro", "Captura falhou (ecrã protegido ou acessibilidade sem permissão de captura; desactiva e volta a activar o serviço).")
+                "ver_ecra" -> {
                     val settings = ModelSettings(appContext)
-                    val key = settings.apiKey()
-                        ?: return@gated JSONObject().put("erro", "Sem chave Gemini.")
-                    when (val r = GeminiClient(key, settings.modelName)
-                        .describeImage(image, args.optString("pergunta"))) {
-                        is ModelResult.Success -> JSONObject().put("descricao", r.text)
-                        is ModelResult.Failure -> JSONObject().put("erro", r.message)
+                    val provider = settings.provider
+                    val providerError = ApprovalFormatter.visionProviderError(provider, hasKey = true)
+                    if (providerError != null) {
+                        JSONObject().put("erro", providerError)
+                    } else {
+                        val key = settings.apiKey()
+                        if (key == null) {
+                            JSONObject().put(
+                                "erro",
+                                ApprovalFormatter.visionProviderError(provider, hasKey = false)
+                                    ?: "Sem chave Gemini configurada nas Definições."
+                            )
+                        } else {
+                            gated("ver_ecra", "captura do ecrã (enviada para o Gemini)") {
+                                val service = RemyAccessibilityService.instance
+                                    ?: return@gated accessibilityOff()
+                                val image = service.screenshotBase64()
+                                    ?: return@gated JSONObject().put(
+                                        "erro",
+                                        "Captura falhou (ecrã protegido ou acessibilidade sem permissão de captura; desactiva e volta a activar o serviço)."
+                                    )
+                                when (val r = GeminiClient(key, settings.modelName)
+                                    .describeImage(image, args.optString("pergunta"))) {
+                                    is ModelResult.Success -> JSONObject().put("descricao", r.text)
+                                    is ModelResult.Failure -> JSONObject().put("erro", r.message)
+                                }
+                            }
+                        }
                     }
                 }
                 "tocar_elemento" -> gated("tocar_elemento", "elemento " + args.optInt("numero")) {
@@ -337,14 +357,18 @@ class RemyTools(
                         ?: return@gated accessibilityOff()
                     JSONObject().put("toque_longo", service.longPressByText(args.optString("texto")))
                 }
-                "criar_rotina" -> gated("criar_rotina", args.optString("texto")) {
-                    val hour = args.optInt("hora", -1); val minute = args.optInt("minuto", 0)
+                "criar_rotina" -> {
+                    val hour = args.optInt("hora", -1)
+                    val minute = args.optInt("minuto", 0)
                     require(hour in 0..23 && minute in 0..59) { "Hora inválida" }
                     val text = args.optString("texto").trim()
                     require(text.isNotEmpty()) { "Texto vazio" }
-                    val id = store.addRoutine(text, hour, minute)
-                    Reminders.scheduleDaily(appContext, id, text, hour, minute)
-                    JSONObject().put("rotina", text).put("hora", "%02d:%02d".format(hour, minute))
+                    val detail = ApprovalFormatter.formatRoutine(hour, minute, text)
+                    gated("criar_rotina", detail) {
+                        val id = store.addRoutine(text, hour, minute)
+                        Reminders.scheduleDaily(appContext, id, text, hour, minute)
+                        JSONObject().put("rotina", text).put("hora", "%02d:%02d".format(hour, minute))
+                    }
                 }
                 "listar_rotinas" -> JSONObject().put("rotinas",
                     JSONArray(store.listRoutines().map { "%02d:%02d — %s".format(it.hour, it.minute, it.text) }))
@@ -375,18 +399,32 @@ class RemyTools(
                     appContext.startActivity(intent)
                     JSONObject().put("marcador_aberto", true)
                 }
-                "preparar_sms" -> gated("preparar_sms", args.optString("numero")) {
-                    val intent = Intent(Intent.ACTION_SENDTO,
-                        android.net.Uri.parse("smsto:" + args.optString("numero").filter { it.isDigit() || it == '+' }))
-                        .putExtra("sms_body", args.optString("texto"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    appContext.startActivity(intent)
-                    JSONObject().put("sms_preparado", true)
+                "preparar_sms" -> {
+                    val numero = args.optString("numero").trim()
+                    val texto = args.optString("texto")
+                    val detail = ApprovalFormatter.formatMessageAction(numero, texto)
+                    gated("preparar_sms", detail) {
+                        val intent = Intent(
+                            Intent.ACTION_SENDTO,
+                            android.net.Uri.parse("smsto:" + numero.filter { it.isDigit() || it == '+' })
+                        )
+                            .putExtra("sms_body", texto)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        appContext.startActivity(intent)
+                        JSONObject().put("sms_preparado", true)
+                    }
                 }
-                "preparar_whatsapp" -> gated("preparar_whatsapp", args.optString("numero")) {
-                    val num = args.optString("numero").filter { it.isDigit() }
-                    openUrl("https://wa.me/" + num + "?text=" +
-                        java.net.URLEncoder.encode(args.optString("texto"), "UTF-8"))
+                "preparar_whatsapp" -> {
+                    val numero = args.optString("numero").trim()
+                    val texto = args.optString("texto")
+                    val detail = ApprovalFormatter.formatMessageAction(numero, texto)
+                    gated("preparar_whatsapp", detail) {
+                        val num = numero.filter { it.isDigit() }
+                        openUrl(
+                            "https://wa.me/" + num + "?text=" +
+                                java.net.URLEncoder.encode(texto, "UTF-8")
+                        )
+                    }
                 }
                 "apps_recentes" -> gated("apps_recentes", "aplicações recentes") {
                     val service = RemyAccessibilityService.instance
@@ -409,15 +447,19 @@ class RemyTools(
                     JSONObject().put("inicio", service.globalAction(
                         android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME))
                 }
-                "criar_lembrete" -> gated("criar_lembrete", args.optString("texto")) {
+                "criar_lembrete" -> {
                     val minutes = args.optInt("minutos", 0)
                     require(minutes in 1..10080) { "Minutos fora do intervalo 1-10080" }
                     val text = args.optString("texto").trim()
                     require(text.isNotEmpty()) { "Texto vazio" }
-                    val trigger = System.currentTimeMillis() + minutes * 60_000L
-                    val id = store.addReminder(text, trigger)
-                    Reminders.schedule(appContext, id, text, trigger)
-                    JSONObject().put("lembrete", text).put("minutos", minutes)
+                    val now = System.currentTimeMillis()
+                    val trigger = now + minutes * 60_000L
+                    val detail = ApprovalFormatter.formatReminder(minutes, trigger, text, now)
+                    gated("criar_lembrete", detail) {
+                        val id = store.addReminder(text, trigger)
+                        Reminders.schedule(appContext, id, text, trigger)
+                        JSONObject().put("lembrete", text).put("minutos", minutes)
+                    }
                 }
                 "listar_lembretes" -> {
 JSONObject().put("lembretes", JSONArray(store.listReminders().map { it.text }))
@@ -555,6 +597,50 @@ JSONObject().put("lembretes", JSONArray(store.listReminders().map { it.text }))
             "listar_lembretes",
             "info_aparelho"
         )
+    }
+}
+
+/** Pure helpers for approval dialog details and vision provider gating (JUnit-testable). */
+object ApprovalFormatter {
+    fun formatMessageAction(numero: String, texto: String): String {
+        val cleanNumber = numero.trim().ifEmpty { "(sem número)" }
+        val message = texto.ifEmpty { "(sem mensagem)" }
+        return "Para: $cleanNumber\nMensagem: $message"
+    }
+
+    fun formatRoutine(hour: Int, minute: Int, text: String): String =
+        "%02d:%02d — %s (diária)".format(Locale.ROOT, hour, minute, text.trim())
+
+    fun formatReminder(
+        minutes: Int,
+        triggerMillis: Long,
+        text: String,
+        nowMillis: Long = System.currentTimeMillis(),
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): String {
+        val triggerCal = Calendar.getInstance(timeZone).apply { timeInMillis = triggerMillis }
+        val nowCal = Calendar.getInstance(timeZone).apply { timeInMillis = nowMillis }
+        val sameDay = triggerCal.get(Calendar.YEAR) == nowCal.get(Calendar.YEAR) &&
+            triggerCal.get(Calendar.DAY_OF_YEAR) == nowCal.get(Calendar.DAY_OF_YEAR)
+        val pattern = if (sameDay) "HH:mm" else "dd/MM 'às' HH:mm"
+        val timeText = SimpleDateFormat(pattern, Locale.forLanguageTag("pt-AO"))
+            .apply { this.timeZone = timeZone }
+            .format(Date(triggerMillis))
+        return "$timeText (daqui a $minutes min) — ${text.trim()}"
+    }
+
+    fun visionProviderError(provider: String, hasKey: Boolean): String? {
+        if (provider != ModelSettings.PROVIDER_GEMINI) {
+            val label = when (provider) {
+                ModelSettings.PROVIDER_GROQ -> "Groq"
+                ModelSettings.PROVIDER_OPENROUTER -> "OpenRouter"
+                else -> provider
+            }
+            return "A análise visual do ecrã (ver_ecra) só está disponível com o provedor Gemini. " +
+                "Atualmente estás a usar $label — nenhuma credencial nem captura foi enviada. " +
+                "Muda para Gemini nas Definições ou usa ler_ecra."
+        }
+        return if (hasKey) null else "Sem chave Gemini configurada nas Definições."
     }
 }
 

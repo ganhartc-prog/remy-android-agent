@@ -113,3 +113,28 @@
 ## LOOP 8 — lembretes (0.8.0-loop8)
 
 - Tabela reminders (SQLite v5), AlarmManager inexacto, notificação local, reagendamento após reinício, ferramentas criar_lembrete (aprovação) e listar_lembretes. Permissões POST_NOTIFICATIONS e RECEIVE_BOOT_COMPLETED.
+
+## LOOP 9 a LOOP 17 (resumo reconstruído a partir do histórico Git)
+
+> Nota: as entradas abaixo reflectem os commits existentes no repositório; não foram inventados hashes SHA-256 nem resultados de teste que não estavam registados neste ficheiro.
+
+- **LOOP 9 — voz** (`b525f11`): entrada de voz (`RecognizerIntent`) e leitura em voz alta (`TextToSpeech`) no chat.
+- **LOOP 10 — auditoria e 1.0.0** (`11bb1e4`, `65061cb`): auditoria registada em `AUDIT_LOOP10.md`, `EXISTING_APP_AUDIT.md` e `FEATURE_PARITY_MATRIX.md`.
+- **LOOP 11 — gestos, voltar/início, qualquer app, parar** (`1be84d7`): `rolar_ecra`, `toque_longo`, `voltar`, `inicio`, pesquisa de apps instaladas e botão Parar.
+- **LOOP 12 — elementos numerados e validação ao vivo** (`d70f6c5`): `tocar_elemento` com snapshot e verificação de mudança do ecrã.
+- **LOOP 13 — captura e análise visual** (`6f90971`, `a93ae9d`, `bd578c8`, `3738e15`): `ver_ecra` com `canTakeScreenshot="true"` no `accessibility_service_config.xml` e `apps_recentes`.
+- **LOOP 14 — Groq e OpenRouter gratuitos** (`97c9f9f`): `OpenAiClient` e selecção de provedor em `ModelSettings`.
+- **LOOP 15 — calendário, chamadas, SMS, WhatsApp** (`df67b2f`): `criar_evento`, `ligar`, `preparar_sms` e `preparar_whatsapp`.
+- **LOOP 16 — rotinas diárias** (`c21e260`): `criar_rotina`, `listar_rotinas` e `cancelar_rotina`, com reagendamento no boot.
+- **LOOP 17 — bolha flutuante** (`2b40aa7`): `OverlayService`, permissão `SYSTEM_ALERT_WINDOW` e cartão na UI (`1.7.0-loop17`, `versionCode 21`).
+
+## LOOP 18 — aprovações completas, guarda de visão, TTS e alinhamento (1.8.0-loop18)
+
+- Estado: implementado localmente (sem commit/push; aguarda verificação do Remy e teste no ZTE).
+- Versão: `1.8.0-loop18` (`versionCode 22`). Sem permissões novas nem dependências novas.
+- Alterações principais:
+  1. `ApprovalFormatter` em `RemyTools.kt`: `preparar_sms` e `preparar_whatsapp` passam a mostrar número + texto completo da mensagem; `criar_rotina` mostra `HH:mm — texto (diária)`; `criar_lembrete` mostra hora/minuto prevista (com data se mudar o dia), minutos relativos e texto; validação movida para antes de `gated(...)`; `action_log` mantém o registo completo sem truncagem; diálogo de aprovação com scroll vertical.
+  2. Guarda de provedor em `ver_ecra`: recusa imediatamente com mensagem clara em português quando o provedor activo é Groq ou OpenRouter, antes de ler chave do Keystore, pedir aprovação ou capturar o ecrã.
+  3. Ciclo de vida de `TextToSpeech` corrigido em `ChatScreen.kt`: controlador partilhado (`RemyTtsController`) usando `applicationContext`, inicialização preguiçosa, fila de último pedido e `stop()`/`shutdown()` em `DisposableEffect`.
+  4. Alinhamento de `README.md`, `LOOP_LOG.md`, `AppInfo.kt`, `RemyApp.kt` (incluindo rótulo/nota de chave conforme o provedor em `ModelSettingsCard`), `ChatScreen.kt` (provedor activo no subtítulo) e `strings.xml` (`accessibility_description`) com o manifesto e o LOOP 17/18.
+- Validação local: `./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug` falhou neste ambiente porque `JAVA_HOME` não está definido e não existe comando `java` no `PATH` (`ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.`). A verificação/procura de JDK fora do repositório foi bloqueada por permissão. Compilação, lint e testes unitários ficam pendentes da execução no ambiente do Remy / GitHub Actions.

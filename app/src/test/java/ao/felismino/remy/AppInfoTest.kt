@@ -7,22 +7,28 @@ import org.junit.Test
 
 class AppInfoTest {
     @Test
-    fun loopSevenIdentityIsStable() {
+    fun loopEighteenIdentityIsStable() {
         assertEquals("Remy Agente", AppInfo.APP_NAME)
-        assertEquals("LOOP 17", AppInfo.CURRENT_LOOP)
-        assertEquals("1.7.0-loop17", AppInfo.VERSION_NAME)
+        assertEquals("LOOP 18", AppInfo.CURRENT_LOOP)
+        assertEquals("1.8.0-loop18", AppInfo.VERSION_NAME)
     }
 
     @Test
-    fun freeModelAndNoSpecialPermissionAreClaimed() {
-        assertTrue(AppInfo.MODEL_STATUS.contains("gratuito"))
-        assertTrue(AppInfo.PERMISSION_STATUS.contains("nenhuma especial"))
+    fun modelAndPermissionsReflectManifestAndProviders() {
+        assertTrue(AppInfo.MODEL_STATUS.contains("gratuitos"))
+        assertTrue(AppInfo.MODEL_STATUS.contains("Gemini"))
+        assertTrue(AppInfo.MODEL_STATUS.contains("Groq"))
+        assertTrue(AppInfo.MODEL_STATUS.contains("OpenRouter"))
+        assertFalse(AppInfo.PERMISSION_STATUS.contains("nenhuma especial"))
+        assertTrue(AppInfo.PERMISSION_STATUS.contains("notificações"))
+        assertTrue(AppInfo.PERMISSION_STATUS.contains("sobreposição"))
+        assertTrue(AppInfo.PERMISSION_STATUS.contains("captura de ecrã"))
     }
 
     @Test
-    fun roadmapOnlyClaimsLoopsUpToSevenAreActive() {
-        assertEquals(7, AppInfo.capabilities.size)
-        assertEquals("LOOP 13", AppInfo.capabilities.first().loop)
+    fun roadmapReflectsActiveCapabilitiesThroughLoopEighteen() {
+        assertEquals(11, AppInfo.capabilities.size)
+        assertEquals("LOOP 18", AppInfo.capabilities.first().loop)
         assertTrue(
             AppInfo.capabilities.all { it.status.startsWith("Activo") }
         )

@@ -236,7 +236,7 @@ private fun HomeScreen(padding: PaddingValues) {
         }
         item {
             Text(
-                text = "O Remy já conversa com o Gemini gratuito usando a tua chave. Memória editável entra no LOOP 5.",
+                text = "No ${AppInfo.CURRENT_LOOP}, o Remy usa provedores gratuitos à tua escolha (Gemini, Groq ou OpenRouter), lembretes/rotinas, bolha flutuante e acessibilidade com captura — sempre sob a tua aprovação.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 8.dp)
@@ -271,7 +271,7 @@ private fun HeroCard() {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HeroFact("0 Kz", "custo inicial")
                 HeroFact("Sem chaves", "no APK")
-                HeroFact("Sem permissões", "especiais")
+                HeroFact("Permissões", "só a teu pedido")
             }
         }
     }
@@ -383,7 +383,7 @@ private fun SettingsScreen(padding: PaddingValues) {
             SettingsCard(
                 title = "Privacidade e custo",
                 rows = listOf(
-                    "Motor" to "Gemini gratuito com a tua chave",
+                    "Motor" to AppInfo.MODEL_STATUS,
                     "Permissões" to AppInfo.PERMISSION_STATUS,
                     "Cópia de segurança" to "Desactivada nesta base",
                     "Billing" to "Nada activado"
@@ -468,9 +468,9 @@ private fun AccessibilityCard() {
             Spacer(Modifier.height(6.dp))
             Text(
                 if (enabled) {
-                    "Activa. O Remy pode ler o ecrã, tocar e escrever — sempre com a tua aprovação em cada acção. Nunca senhas."
+                    "Activa. O Remy pode ler o ecrã, fazer gestos, tocar, escrever e capturar o ecrã (análise visual só com Gemini) — sempre com a tua aprovação em cada acção. Nunca senhas."
                 } else {
-                    "Desligada. Só tu a podes activar nas definições do Android. Sem ela, o Remy não lê nem toca no ecrã."
+                    "Desligada. Só tu a podes activar nas definições do Android. Sem ela, o Remy não lê, não captura nem toca no ecrã."
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -594,6 +594,16 @@ private fun ModelSettingsCard() {
             Text("Motor de modelo — provedores gratuitos", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             var provider by remember { mutableStateOf(settings.provider) }
+            val providerLabel = when (provider) {
+                ModelSettings.PROVIDER_GROQ -> "Groq"
+                ModelSettings.PROVIDER_OPENROUTER -> "OpenRouter"
+                else -> "Gemini"
+            }
+            val keyPortal = when (provider) {
+                ModelSettings.PROVIDER_GROQ -> "console.groq.com"
+                ModelSettings.PROVIDER_OPENROUTER -> "openrouter.ai"
+                else -> "aistudio.google.com/apikey"
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     ModelSettings.PROVIDER_GEMINI to "Gemini",
@@ -624,9 +634,9 @@ private fun ModelSettingsCard() {
             Spacer(Modifier.height(6.dp))
             Text(
                 if (hasKey) {
-                    "Chave guardada e cifrada neste telemóvel. O Remy já responde com o modelo."
+                    "Chave do $providerLabel guardada e cifrada neste telemóvel. O Remy já responde com o modelo."
                 } else {
-                    "Cria uma chave gratuita em aistudio.google.com/apikey (sem cartão) e cola-a aqui. " +
+                    "Cria uma chave gratuita em $keyPortal (sem cartão) e cola-a aqui. " +
                         "Ela fica cifrada neste telemóvel e nunca entra no código nem no GitHub."
                 },
                 style = MaterialTheme.typography.bodyLarge,
@@ -637,7 +647,15 @@ private fun ModelSettingsCard() {
                 value = keyDraft,
                 onValueChange = { keyDraft = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(if (hasKey) "Nova chave da API" else "Chave da API do Gemini") },
+                label = {
+                    Text(
+                        if (hasKey) {
+                            "Nova chave da API ($providerLabel)"
+                        } else {
+                            "Chave da API do $providerLabel"
+                        }
+                    )
+                },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation()
             )
@@ -682,8 +700,11 @@ private fun ModelSettingsCard() {
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                "Nota de privacidade: no nível gratuito, a Google pode usar o conteúdo enviado " +
-                    "para melhorar os produtos dela. Não coles segredos nas conversas.",
+                if (provider == ModelSettings.PROVIDER_GEMINI) {
+                    "Nota de privacidade: no nível gratuito do Gemini, a Google pode usar o conteúdo enviado para melhorar os produtos dela. Não coles segredos nas conversas."
+                } else {
+                    "Nota de privacidade: verifica os termos do nível gratuito de $providerLabel antes de enviares dados sensíveis. A ferramenta ver_ecra só funciona com o Gemini."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

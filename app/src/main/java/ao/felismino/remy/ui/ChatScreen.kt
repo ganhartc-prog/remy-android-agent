@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -29,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +53,7 @@ import ao.felismino.remy.model.ModelSettings
 import ao.felismino.remy.model.OpenAiClient
 import ao.felismino.remy.tools.RemyTools
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.speech.RecognizerIntent
@@ -66,6 +70,10 @@ fun ChatScreen(padding: PaddingValues) {
     val context = LocalContext.current
     val store = remember { ChatStore(context) }
     val modelSettings = remember { ModelSettings(context) }
+    val ttsController = remember { RemyTtsController(context.applicationContext) }
+    DisposableEffect(ttsController) {
+        onDispose { ttsController.shutdown() }
+    }
 
     var conversations by remember { mutableStateOf(store.listConversations()) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -108,9 +116,18 @@ fun ChatScreen(padding: PaddingValues) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
+                val activeProviderLabel = when (modelSettings.provider) {
+                    ModelSettings.PROVIDER_GROQ -> "Groq"
+                    ModelSettings.PROVIDER_OPENROUTER -> "OpenRouter"
+                    else -> "Gemini"
+                }
                 Text("Conversas", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    if (modelSettings.hasApiKey()) "Guardadas neste telemóvel · Gemini ligado." else "Guardadas neste telemóvel. Liga a chave gratuita nas Definições.",
+                    if (modelSettings.hasApiKey()) {
+                        "Guardadas neste telemóvel · $activeProviderLabel ligado."
+                    } else {
+                        "Guardadas neste telemóvel. Liga a chave gratuita nas Definições."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -203,7 +220,10 @@ fun ChatScreen(padding: PaddingValues) {
                     contentPadding = PaddingValues(bottom = 12.dp)
                 ) {
                     items(messages, key = { it.id }) { message ->
-                        MessageBubble(message)
+                        MessageBubble(
+                            message = message,
+                            onSpeak = { ttsController.speak(it) }
+                        )
                     }
                 }
             }
@@ -322,7 +342,12 @@ fun ChatScreen(padding: PaddingValues) {
                 decide(false)
             },
             title = { Text("Aprovar acção?") },
-            text = { Text("O Remy quer executar:\n\n$detail") },
+            text = {
+                Text(
+                    text = "O Remy quer executar:\n\n$detail",
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     pendingApproval = null
@@ -423,7 +448,10 @@ private fun ConversationRow(
 }
 
 @Composable
-private fun MessageBubble(message: ChatMessage) {
+private fun MessageBubble(
+    message: ChatMessage,
+    onSpeak: (String) -> Unit
+) {
     val isUser = message.isUser
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -469,16 +497,7 @@ private fun MessageBubble(message: ChatMessage) {
                 }
             )
             if (!isUser) {
-                val context = LocalContext.current
-                TextButton(onClick = {
-                    var tts: TextToSpeech? = null
-                    tts = TextToSpeech(context) { status ->
-                        if (status == TextToSpeech.SUCCESS) {
-                            tts?.language = Locale.forLanguageTag("pt-PT")
-                            tts?.speak(message.body, TextToSpeech.QUEUE_FLUSH, null, "remy")
-                        }
-                    }
-                }) { Text("🔊 Ouvir") }
+                TextButton(onClick = { onSpeak(message.body) }) { Text("🔊 Ouvir") }
             }
             Spacer(Modifier.height(4.dp))
             Text(
@@ -491,6 +510,60 @@ private fun MessageBubble(message: ChatMessage) {
                 }
             )
         }
+    }
+}
+
+private class RemyTtsController(private val appContext: Context) {
+    private var tts: TextToSpeech? = null
+    private var ready = false
+    private var initializing = false
+    @Volatile
+    private var disposed = false
+    private var pendingText: String? = null
+
+    fun speak(text: String) {
+        if (disposed || text.isBlank()) return
+        val current = tts
+        if (current != null && ready) {
+            current.speak(text, TextToSpeech.QUEUE_FLUSH, null, "remy")
+            return
+        }
+        pendingText = text
+        if (initializing) return
+        initializing = true
+        tts = TextToSpeech(appContext) { status ->
+            initializing = false
+            val engine = tts
+            if (disposed || engine == null) {
+                engine?.stop()
+                engine?.shutdown()
+                return@TextToSpeech
+            }
+            if (status == TextToSpeech.SUCCESS) {
+                ready = true
+                engine.language = Locale.forLanguageTag("pt-PT")
+                val toSpeak = pendingText
+                pendingText = null
+                if (!toSpeak.isNullOrBlank()) {
+                    engine.speak(toSpeak, TextToSpeech.QUEUE_FLUSH, null, "remy")
+                }
+            } else {
+                ready = false
+                pendingText = null
+                engine.shutdown()
+                tts = null
+            }
+        }
+    }
+
+    fun shutdown() {
+        disposed = true
+        pendingText = null
+        ready = false
+        initializing = false
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
     }
 }
 

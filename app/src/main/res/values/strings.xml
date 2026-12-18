@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Remy Agente</string>
-    <string name="accessibility_description">Permite ao Remy, só com a tua aprovação em cada acção, ler os textos visíveis no ecrã, tocar em botões pelo nome e escrever em campos. Nunca lê nem escreve senhas. Podes desligar quando quiseres.</string>
+    <string name="accessibility_description">Permite ao Remy, só com a tua aprovação em cada acção, ler os textos visíveis no ecrã, fazer gestos, tocar em botões, escrever em campos e capturar o ecrã (análise visual disponível apenas com o provedor Gemini activo). Nunca lê nem escreve senhas. Podes desligar quando quiseres.</string>
 </resources>
