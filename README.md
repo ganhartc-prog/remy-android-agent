@@ -4,18 +4,19 @@ Agente pessoal Android nativo e original, construído por loops aprovados para F
 
 ## Estado
 
-**LOOP 2 — chat local persistente**
+**LOOP 3 — motor de modelo gratuito**
 
 - Kotlin + Jetpack Compose + Material 3;
 - ecrã inicial, Conversas e Definições;
 - conversas e mensagens guardadas localmente em SQLite, separadas por assunto, com apagar conversa;
 - identidade visual própria;
 - nenhuma permissão especial;
-- nenhum modelo de IA ligado;
-- nenhuma chave, subscrição ou billing;
+- motor Gemini gratuito (`gemini-3.5-flash-lite` por defeito) com a chave do utilizador cifrada via Android Keystore;
+- sem chave configurada, o chat continua local e honesto;
+- nenhuma subscrição ou billing activado pela app;
 - testes unitários, lint e APK debug por GitHub Actions.
 
-O motor de modelo entra no LOOP 3. Memória, ferramentas, aprovações, rotinas e controlo consentido do telefone entram em loops posteriores, sempre com testes e aprovação.
+Ferramentas entram no LOOP 4. Memória, ferramentas, aprovações, rotinas e controlo consentido do telefone entram em loops posteriores, sempre com testes e aprovação.
 
 ## Requisitos de build
 

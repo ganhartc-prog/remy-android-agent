@@ -44,6 +44,11 @@ import androidx.compose.ui.unit.dp
 import ao.felismino.remy.chat.ChatMessage
 import ao.felismino.remy.chat.ChatStore
 import ao.felismino.remy.chat.Conversation
+import ao.felismino.remy.model.GeminiClient
+import ao.felismino.remy.model.ModelResult
+import ao.felismino.remy.model.ModelSettings
+import android.os.Handler
+import android.os.Looper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -52,6 +57,7 @@ import java.util.Locale
 fun ChatScreen(padding: PaddingValues) {
     val context = LocalContext.current
     val store = remember { ChatStore(context) }
+    val modelSettings = remember { ModelSettings(context) }
 
     var conversations by remember { mutableStateOf(store.listConversations()) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -59,6 +65,7 @@ fun ChatScreen(padding: PaddingValues) {
     var draft by rememberSaveable { mutableStateOf("") }
     var showList by rememberSaveable { mutableStateOf(true) }
     var pendingDelete by remember { mutableStateOf<Conversation?>(null) }
+    var sending by remember { mutableStateOf(false) }
 
     fun refresh(selectId: Long? = selectedId) {
         conversations = store.listConversations()
@@ -91,7 +98,7 @@ fun ChatScreen(padding: PaddingValues) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Conversas", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Guardadas só neste telemóvel. Sem modelo ligado ainda.",
+                    if (modelSettings.hasApiKey()) "Guardadas neste telemóvel · Gemini ligado." else "Guardadas neste telemóvel. Liga a chave gratuita nas Definições.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -204,15 +211,44 @@ fun ChatScreen(padding: PaddingValues) {
                     maxLines = 4
                 )
                 Button(
-                    enabled = draft.isNotBlank() && selectedId != null,
+                    enabled = draft.isNotBlank() && selectedId != null && !sending,
                     onClick = {
                         val id = selectedId ?: return@Button
-                        messages = store.sendMessage(id, draft)
+                        val text = draft
                         draft = ""
-                        conversations = store.listConversations()
+                        val apiKey = modelSettings.apiKey()
+                        if (apiKey == null) {
+                            messages = store.sendMessage(id, text)
+                            conversations = store.listConversations()
+                        } else {
+                            sending = true
+                            messages = store.appendMessage(
+                                id,
+                                ChatMessage.ROLE_USER,
+                                text
+                            )
+                            conversations = store.listConversations()
+                            val history = messages
+                            val client = GeminiClient(apiKey, modelSettings.modelName)
+                            Thread {
+                                val reply = when (val result = client.generate(history)) {
+                                    is ModelResult.Success -> result.text
+                                    is ModelResult.Failure -> "⚠️ " + result.message
+                                }
+                                Handler(Looper.getMainLooper()).post {
+                                    messages = store.appendMessage(
+                                        id,
+                                        ChatMessage.ROLE_REMY,
+                                        reply
+                                    )
+                                    conversations = store.listConversations()
+                                    sending = false
+                                }
+                            }.start()
+                        }
                     }
                 ) {
-                    Text("Enviar")
+                    Text(if (sending) "A pensar…" else "Enviar")
                 }
             }
         }

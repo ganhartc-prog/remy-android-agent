@@ -45,8 +45,8 @@ object ChatLogic {
         return if (clean.isEmpty()) {
             "Estou aqui. Escreve o que precisas."
         } else {
-            "Recebido e guardado neste telemóvel. Ainda não tenho um modelo de IA ligado " +
-                "(isso entra no LOOP 3), por isso não vou fingir uma resposta inteligente. " +
+            "Recebido e guardado neste telemóvel. Ainda não ligaste a tua chave gratuita do Gemini " +
+                "nas Definições, por isso não vou fingir uma resposta inteligente. " +
                 "A conversa fica guardada para continuarmos daqui."
         }
     }
@@ -157,11 +157,8 @@ class ChatStore(context: Context) :
         return result
     }
 
-    /**
-     * Stores the user message and the honest local placeholder reply, and
-     * titles a fresh conversation from its first message.
-     */
-    fun sendMessage(conversationId: Long, text: String): List<ChatMessage> {
+    /** Appends one message; titles a fresh conversation from its first user message. */
+    fun appendMessage(conversationId: Long, role: String, text: String): List<ChatMessage> {
         val clean = text.trim()
         require(clean.isNotEmpty()) { "Mensagem vazia" }
         val now = System.currentTimeMillis()
@@ -169,11 +166,12 @@ class ChatStore(context: Context) :
         db.beginTransaction()
         try {
             val isFirst = listMessages(conversationId).isEmpty()
-            insertMessage(db, conversationId, ChatMessage.ROLE_USER, clean, now)
-            insertMessage(db, conversationId, ChatMessage.ROLE_REMY, ChatLogic.localReply(clean), now + 1)
+            insertMessage(db, conversationId, role, clean, now)
             val values = ContentValues().apply {
-                put("updated_at", now + 1)
-                if (isFirst) put("title", ChatLogic.titleFor(clean))
+                put("updated_at", now)
+                if (isFirst && role == ChatMessage.ROLE_USER) {
+                    put("title", ChatLogic.titleFor(clean))
+                }
             }
             db.update("conversations", values, "id = ?", arrayOf(conversationId.toString()))
             db.setTransactionSuccessful()
@@ -181,6 +179,16 @@ class ChatStore(context: Context) :
             db.endTransaction()
         }
         return listMessages(conversationId)
+    }
+
+    /** Local fallback used when no model key is configured yet. */
+    fun sendMessage(conversationId: Long, text: String): List<ChatMessage> {
+        appendMessage(conversationId, ChatMessage.ROLE_USER, text)
+        return appendMessage(
+            conversationId,
+            ChatMessage.ROLE_REMY,
+            ChatLogic.localReply(text)
+        )
     }
 
     private fun insertMessage(

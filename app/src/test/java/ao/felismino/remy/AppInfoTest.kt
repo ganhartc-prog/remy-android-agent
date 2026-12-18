@@ -7,26 +7,28 @@ import org.junit.Test
 
 class AppInfoTest {
     @Test
-    fun loopTwoIdentityIsStable() {
+    fun loopThreeIdentityIsStable() {
         assertEquals("Remy Agente", AppInfo.APP_NAME)
-        assertEquals("LOOP 2", AppInfo.CURRENT_LOOP)
-        assertEquals("0.2.0-loop2", AppInfo.VERSION_NAME)
+        assertEquals("LOOP 3", AppInfo.CURRENT_LOOP)
+        assertEquals("0.3.0-loop3", AppInfo.VERSION_NAME)
     }
 
     @Test
-    fun noModelOrSpecialPermissionIsClaimed() {
-        assertTrue(AppInfo.MODEL_STATUS.contains("Nenhum modelo"))
-        assertTrue(AppInfo.PERMISSION_STATUS.contains("Nenhuma permissão especial"))
+    fun freeModelAndNoSpecialPermissionAreClaimed() {
+        assertTrue(AppInfo.MODEL_STATUS.contains("gratuito"))
+        assertTrue(AppInfo.PERMISSION_STATUS.contains("nenhuma especial"))
     }
 
     @Test
-    fun roadmapOnlyClaimsLoopTwoChatIsActive() {
-        assertEquals(4, AppInfo.capabilities.size)
-        assertEquals("Activo neste APK", AppInfo.capabilities.first().status)
-        assertFalse(
-            AppInfo.capabilities.drop(1).any { it.status.startsWith("Activo") }
+    fun roadmapOnlyClaimsLoopsUpToThreeAreActive() {
+        assertEquals(5, AppInfo.capabilities.size)
+        assertEquals("LOOP 3", AppInfo.capabilities.first().loop)
+        assertTrue(
+            AppInfo.capabilities.take(2).all { it.status.startsWith("Activo") }
         )
-        assertEquals("LOOP 2", AppInfo.capabilities.first().loop)
+        assertFalse(
+            AppInfo.capabilities.drop(2).any { it.status.startsWith("Activo") }
+        )
     }
 
     @Test

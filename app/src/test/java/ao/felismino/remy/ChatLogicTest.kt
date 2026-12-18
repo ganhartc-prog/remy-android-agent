@@ -26,7 +26,7 @@ class ChatLogicTest {
     @Test
     fun localReplyIsHonestAboutMissingModel() {
         val reply = ChatLogic.localReply("Olá Remy")
-        assertTrue(reply.contains("LOOP 3"))
+        assertTrue(reply.contains("Definições"))
         assertTrue(reply.contains("guardado"))
     }
 }

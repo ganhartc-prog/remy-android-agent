@@ -20,15 +20,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,12 +46,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ao.felismino.remy.AppDestination
 import ao.felismino.remy.AppInfo
 import ao.felismino.remy.CapabilityStatus
+import ao.felismino.remy.model.ModelSettings
 import ao.felismino.remy.ui.theme.RemyAgenteTheme
 
 @Composable
@@ -222,7 +229,7 @@ private fun HomeScreen(padding: PaddingValues) {
         }
         item {
             Text(
-                text = "O chat local já guarda conversas neste telemóvel. O modelo de IA entra no LOOP 3.",
+                text = "O Remy já conversa com o Gemini gratuito usando a tua chave. Ferramentas entram no LOOP 4.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 8.dp)
@@ -242,7 +249,7 @@ private fun HeroCard() {
         )
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
-            StatusPill("Chat local activo · sem modelo ainda", dark = true)
+            StatusPill("Motor Gemini gratuito · chave tua", dark = true)
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "Olá, Felismino.",
@@ -361,11 +368,12 @@ private fun SettingsScreen(padding: PaddingValues) {
                 )
             )
         }
+        item { ModelSettingsCard() }
         item {
             SettingsCard(
                 title = "Privacidade e custo",
                 rows = listOf(
-                    "Modelo de IA" to AppInfo.MODEL_STATUS,
+                    "Motor" to "Gemini gratuito com a tua chave",
                     "Permissões" to AppInfo.PERMISSION_STATUS,
                     "Cópia de segurança" to "Desactivada nesta base",
                     "Billing" to "Nada activado"
@@ -430,6 +438,94 @@ private fun SettingsCard(title: String, rows: List<Pair<String, String>>) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun ModelSettingsCard() {
+    val context = LocalContext.current
+    val settings = remember { ModelSettings(context) }
+    var hasKey by remember { mutableStateOf(settings.hasApiKey()) }
+    var keyDraft by remember { mutableStateOf("") }
+    var modelDraft by remember { mutableStateOf(settings.modelName) }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = CardDefaults.outlinedCardBorder()
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text("Motor de modelo — Gemini gratuito", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (hasKey) {
+                    "Chave guardada e cifrada neste telemóvel. O Remy já responde com o modelo."
+                } else {
+                    "Cria uma chave gratuita em aistudio.google.com/apikey (sem cartão) e cola-a aqui. " +
+                        "Ela fica cifrada neste telemóvel e nunca entra no código nem no GitHub."
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = keyDraft,
+                onValueChange = { keyDraft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(if (hasKey) "Nova chave da API" else "Chave da API do Gemini") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation()
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = modelDraft,
+                onValueChange = { modelDraft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Modelo") },
+                singleLine = true
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    enabled = keyDraft.isNotBlank() || modelDraft != settings.modelName,
+                    onClick = {
+                        if (keyDraft.isNotBlank()) {
+                            settings.saveApiKey(keyDraft)
+                            keyDraft = ""
+                            hasKey = true
+                        }
+                        settings.modelName = modelDraft
+                        modelDraft = settings.modelName
+                        feedback = "Guardado. Volta às Conversas e fala com o Remy."
+                    }
+                ) {
+                    Text("Guardar")
+                }
+                if (hasKey) {
+                    OutlinedButton(onClick = {
+                        settings.deleteApiKey()
+                        hasKey = false
+                        feedback = "Chave apagada deste telemóvel."
+                    }) {
+                        Text("Apagar chave")
+                    }
+                }
+            }
+            feedback?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(it, style = MaterialTheme.typography.bodyLarge)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Nota de privacidade: no nível gratuito, a Google pode usar o conteúdo enviado " +
+                    "para melhorar os produtos dela. Não coles segredos nas conversas.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -47,3 +47,17 @@
 - APK debug SHA-256: `25d09083f5059081cc8bcf0ea7e7be0c5692643faac0b43a2dfcaba4dc671aa5`
 - GitHub: commit de snapshot `f5343b74e5c5cbd5997058772f182bdc6aba32fb`; Actions run 5 success — https://github.com/ganhartc-prog/remy-android-agent/actions/runs/50247263540
 - Próximo passo: teste no ZTE (criar conversa, enviar, fechar e reabrir a app, confirmar persistência) e aprovação do LOOP 3
+
+## LOOP 3 — motor de modelo gratuito (2026-12-18)
+
+- Hipótese: o Remy passa a responder com um modelo real sem custo, usando a chave gratuita do próprio utilizador.
+- Rota: Gemini API, nível gratuito, modelo por defeito `gemini-3.5-flash-lite` (editável nas Definições). Sem cartão, sem billing activado pela app.
+- Chave: introduzida pelo utilizador na app, cifrada com AES-GCM via Android Keystore, apagável; nunca no código, Git, logs ou APK. Viaja só no cabeçalho `x-goog-api-key` por HTTPS.
+- Cliente mínimo com HttpURLConnection + org.json, sem SDK nem dependências novas. Histórico: últimas 20 mensagens. System prompt em português angolano, honesto sobre limites actuais.
+- Erros tratados com mensagens accionáveis: chave recusada, modelo não encontrado, limite gratuito (429), sem internet.
+- Sem chave: chat continua local e honesto (comportamento do LOOP 2).
+- Nova permissão: apenas INTERNET (normal). Nenhuma permissão especial.
+- Privacidade declarada na app: no nível gratuito a Google pode usar o conteúdo para melhorar os produtos.
+- Versão 0.3.0-loop3 (versionCode 3).
+- Evidência local: lint 0 erros; 11 testes unitários OK; APK debug SHA-256 `dec6fd6e4547a8f3077bf083480d07df837ed2c8d0b14f8b31e376b3b1c5d986`.
+- Pendente: teste no ZTE com chave real criada pelo Felismino; aprovação do LOOP 4 (ferramentas e loop de agente).
