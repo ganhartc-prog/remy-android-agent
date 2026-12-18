@@ -190,6 +190,7 @@ class RemyTools(
                     listOf("texto")
                 )
             )
+            .put(tool("apps_recentes", "Abre a lista de aplicações recentes/abertas e lê os nomes visíveis. Usa quando perguntarem quantas/quais apps estão abertas. Requer aprovação.", JSONObject(), emptyList()))
             .put(tool("voltar", "Prime o botão Voltar do Android. Requer aprovação.", JSONObject(), emptyList()))
             .put(tool("inicio", "Vai para o ecrã inicial do Android. Requer aprovação.", JSONObject(), emptyList()))
             .put(
@@ -328,6 +329,15 @@ class RemyTools(
                     val service = RemyAccessibilityService.instance
                         ?: return@gated accessibilityOff()
                     JSONObject().put("toque_longo", service.longPressByText(args.optString("texto")))
+                }
+                "apps_recentes" -> gated("apps_recentes", "aplicações recentes") {
+                    val service = RemyAccessibilityService.instance
+                        ?: return@gated accessibilityOff()
+                    service.globalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS)
+                    Thread.sleep(900)
+                    JSONObject()
+                        .put("elementos", JSONArray(service.readElements().map { "[${it.index}] ${it.label}" }))
+                        .put("textos", JSONArray(service.readScreenTexts()))
                 }
                 "voltar" -> gated("voltar", "botão Voltar") {
                     val service = RemyAccessibilityService.instance
@@ -473,6 +483,7 @@ JSONObject().put("lembretes", JSONArray(store.listReminders().map { it.text }))
             "tocar_elemento",
             "rolar_ecra",
             "toque_longo",
+            "apps_recentes",
             "voltar",
             "inicio",
             "criar_lembrete",

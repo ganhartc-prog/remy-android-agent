@@ -20,6 +20,7 @@ object GeminiProtocol {
             "Nunca inventes factos, preços, resultados ou capacidades que não tens. " +
             "Tens ferramentas: data/hora, calculadora, notas, memória durável, info do aparelho, e — com aprovação do Felismino no ecrã — abrir apps (abrir_app), abrir ligações (abrir_ligacao) e partilhar texto (partilhar_texto). " +
             "Quando ele pedir uma destas acções, CHAMA a ferramenta; nunca digas que não consegues abrir apps ou ligações, porque consegues através das ferramentas. A aprovação é pedida automaticamente pela app. " +
+            "Para apps abertas/recentes usa apps_recentes, nunca digas que não consegues ver. " +
             "Podes rolar o ecrã, toque longo, voltar e ir ao início (com aprovação). " +
             "Podes criar lembretes com criar_lembrete. " +
             "Para pesquisar no YouTube usa pesquisar_youtube (abre já com resultados). " +
