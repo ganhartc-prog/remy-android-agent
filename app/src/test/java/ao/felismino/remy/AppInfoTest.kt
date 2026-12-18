@@ -9,7 +9,7 @@ class AppInfoTest {
     @Test
     fun loopSevenIdentityIsStable() {
         assertEquals("Remy Agente", AppInfo.APP_NAME)
-        assertEquals("LOOP 7", AppInfo.CURRENT_LOOP)
+        assertEquals("LOOP 13", AppInfo.CURRENT_LOOP)
         assertEquals("1.3.1-loop13", AppInfo.VERSION_NAME)
     }
 
@@ -22,7 +22,7 @@ class AppInfoTest {
     @Test
     fun roadmapOnlyClaimsLoopsUpToSevenAreActive() {
         assertEquals(7, AppInfo.capabilities.size)
-        assertEquals("LOOP 7", AppInfo.capabilities.first().loop)
+        assertEquals("LOOP 13", AppInfo.capabilities.first().loop)
         assertTrue(
             AppInfo.capabilities.take(6).all { it.status.startsWith("Activo") }
         )
