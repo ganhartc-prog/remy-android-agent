@@ -109,3 +109,7 @@
 
 - Teste no ZTE: «abrir o WhatsApp Business» falhou; só existia o WhatsApp normal no mapa de apps.
 - Adicionados alias `whatsapp business` -> `com.whatsapp.w4b` e `<queries>` no manifesto para visibilidade de pacotes. Versão 0.7.1-loop7 (versionCode 9).
+
+## LOOP 8 — lembretes (0.8.0-loop8)
+
+- Tabela reminders (SQLite v5), AlarmManager inexacto, notificação local, reagendamento após reinício, ferramentas criar_lembrete (aprovação) e listar_lembretes. Permissões POST_NOTIFICATIONS e RECEIVE_BOOT_COMPLETED.

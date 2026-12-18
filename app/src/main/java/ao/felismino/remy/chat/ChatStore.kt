@@ -5,6 +5,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
+data class ReminderItem(val id: Long, val text: String, val triggerAt: Long, val done: Boolean)
+
 data class ActionLogEntry(
     val action: String,
     val detail: String,
@@ -101,12 +103,42 @@ class ChatStore(context: Context) :
         createNotesTable(db)
         createMemoriesTable(db)
         createActionLogTable(db)
+        createRemindersTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createNotesTable(db)
         if (oldVersion < 3) createMemoriesTable(db)
         if (oldVersion < 4) createActionLogTable(db)
+        if (oldVersion < 5) createRemindersTable(db)
+    }
+
+    private fun createRemindersTable(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL, trigger_at INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)")
+    }
+
+    fun addReminder(text: String, triggerAt: Long): Long {
+        val values = ContentValues().apply {
+            put("body", text.trim()); put("trigger_at", triggerAt); put("done", 0)
+        }
+        return writableDatabase.insertOrThrow("reminders", null, values)
+    }
+
+    fun listReminders(): List<ReminderItem> {
+        val items = mutableListOf<ReminderItem>()
+        readableDatabase.query("reminders", arrayOf("id", "body", "trigger_at", "done"),
+            "done = 0", null, null, null, "trigger_at ASC", "100").use { c ->
+            while (c.moveToNext()) items += ReminderItem(c.getLong(0), c.getString(1), c.getLong(2), c.getInt(3) != 0)
+        }
+        return items
+    }
+
+    fun markReminderDone(id: Long) {
+        writableDatabase.update("reminders", ContentValues().apply { put("done", 1) }, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun deleteReminder(id: Long) {
+        writableDatabase.delete("reminders", "id = ?", arrayOf(id.toString()))
     }
 
     private fun createNotesTable(db: SQLiteDatabase) {
@@ -345,6 +377,6 @@ class ChatStore(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "remy-chat.db"
-        private const val DATABASE_VERSION = 4
+        private const val DATABASE_VERSION = 5
     }
 }

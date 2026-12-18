@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import ao.felismino.remy.accessibility.RemyAccessibilityService
 import ao.felismino.remy.chat.ChatStore
+import ao.felismino.remy.reminders.Reminders
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -156,6 +157,24 @@ class RemyTools(
             )
             .put(
                 tool(
+                    "criar_lembrete",
+                    "Cria um lembrete local que toca como notificação daqui a X minutos. Requer aprovação.",
+                    JSONObject()
+                        .put("texto", stringProp("Texto do lembrete"))
+                        .put("minutos", JSONObject().put("type", "integer").put("description", "Minutos a partir de agora (1 a 10080)")),
+                    listOf("texto", "minutos")
+                )
+            )
+            .put(
+                tool(
+                    "listar_lembretes",
+                    "Lista os lembretes pendentes.",
+                    JSONObject(),
+                    emptyList()
+                )
+            )
+            .put(
+                tool(
                     "info_aparelho",
                     "Devolve modelo do telemóvel, versão do Android e nível de bateria.",
                     JSONObject(),
@@ -238,6 +257,19 @@ class RemyTools(
                         "escrito",
                         service.typeText(args.optString("texto"))
                     )
+                }
+                "criar_lembrete" -> gated("criar_lembrete", args.optString("texto")) {
+                    val minutes = args.optInt("minutos", 0)
+                    require(minutes in 1..10080) { "Minutos fora do intervalo 1-10080" }
+                    val text = args.optString("texto").trim()
+                    require(text.isNotEmpty()) { "Texto vazio" }
+                    val trigger = System.currentTimeMillis() + minutes * 60_000L
+                    val id = store.addReminder(text, trigger)
+                    Reminders.schedule(appContext, id, text, trigger)
+                    JSONObject().put("lembrete", text).put("minutos", minutes)
+                }
+                "listar_lembretes" -> {
+JSONObject().put("lembretes", JSONArray(store.listReminders().map { it.text }))
                 }
                 "info_aparelho" -> deviceInfo()
                 else -> JSONObject().put("erro", "Ferramenta desconhecida: $name")
@@ -341,6 +373,8 @@ class RemyTools(
             "ler_ecra",
             "tocar_texto",
             "escrever_texto",
+            "criar_lembrete",
+            "listar_lembretes",
             "info_aparelho"
         )
     }
