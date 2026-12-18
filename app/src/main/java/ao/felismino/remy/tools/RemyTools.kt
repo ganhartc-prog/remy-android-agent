@@ -190,6 +190,10 @@ class RemyTools(
                     listOf("texto")
                 )
             )
+            .put(tool("criar_evento", "Abre o calendário com um evento pré-preenchido para o Felismino confirmar. Requer aprovação.", JSONObject().put("titulo", stringProp("Título")).put("daqui_minutos", JSONObject().put("type", "integer")).put("duracao_minutos", JSONObject().put("type", "integer")), listOf("titulo", "daqui_minutos")))
+            .put(tool("ligar", "Abre o marcador com o número pronto; o Felismino prime para ligar. Requer aprovação.", JSONObject().put("numero", stringProp("Número de telefone")), listOf("numero")))
+            .put(tool("preparar_sms", "Abre o SMS com texto pré-preenchido; nunca envia sozinho. Requer aprovação.", JSONObject().put("numero", stringProp("Número")).put("texto", stringProp("Texto")), listOf("numero", "texto")))
+            .put(tool("preparar_whatsapp", "Abre o WhatsApp com mensagem pré-preenchida para o número; nunca envia sozinho. Requer aprovação.", JSONObject().put("numero", stringProp("Número com indicativo, ex.: 2449XXXXXXXX")).put("texto", stringProp("Texto")), listOf("numero", "texto")))
             .put(tool("apps_recentes", "Abre a lista de aplicações recentes/abertas e lê os nomes visíveis. Usa quando perguntarem quantas/quais apps estão abertas. Requer aprovação.", JSONObject(), emptyList()))
             .put(tool("voltar", "Prime o botão Voltar do Android. Requer aprovação.", JSONObject(), emptyList()))
             .put(tool("inicio", "Vai para o ecrã inicial do Android. Requer aprovação.", JSONObject(), emptyList()))
@@ -329,6 +333,38 @@ class RemyTools(
                     val service = RemyAccessibilityService.instance
                         ?: return@gated accessibilityOff()
                     JSONObject().put("toque_longo", service.longPressByText(args.optString("texto")))
+                }
+                "criar_evento" -> gated("criar_evento", args.optString("titulo")) {
+                    val start = System.currentTimeMillis() + args.optInt("daqui_minutos", 60) * 60_000L
+                    val dur = args.optInt("duracao_minutos", 60).coerceAtLeast(5) * 60_000L
+                    val intent = Intent(Intent.ACTION_INSERT)
+                        .setData(android.provider.CalendarContract.Events.CONTENT_URI)
+                        .putExtra(android.provider.CalendarContract.Events.TITLE, args.optString("titulo"))
+                        .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+                        .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, start + dur)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    appContext.startActivity(intent)
+                    JSONObject().put("evento_preparado", args.optString("titulo"))
+                }
+                "ligar" -> gated("ligar", args.optString("numero")) {
+                    val intent = Intent(Intent.ACTION_DIAL,
+                        android.net.Uri.parse("tel:" + args.optString("numero").filter { it.isDigit() || it == '+' }))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    appContext.startActivity(intent)
+                    JSONObject().put("marcador_aberto", true)
+                }
+                "preparar_sms" -> gated("preparar_sms", args.optString("numero")) {
+                    val intent = Intent(Intent.ACTION_SENDTO,
+                        android.net.Uri.parse("smsto:" + args.optString("numero").filter { it.isDigit() || it == '+' }))
+                        .putExtra("sms_body", args.optString("texto"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    appContext.startActivity(intent)
+                    JSONObject().put("sms_preparado", true)
+                }
+                "preparar_whatsapp" -> gated("preparar_whatsapp", args.optString("numero")) {
+                    val num = args.optString("numero").filter { it.isDigit() }
+                    openUrl("https://wa.me/" + num + "?text=" +
+                        java.net.URLEncoder.encode(args.optString("texto"), "UTF-8"))
                 }
                 "apps_recentes" -> gated("apps_recentes", "aplicações recentes") {
                     val service = RemyAccessibilityService.instance
@@ -483,6 +519,10 @@ JSONObject().put("lembretes", JSONArray(store.listReminders().map { it.text }))
             "tocar_elemento",
             "rolar_ecra",
             "toque_longo",
+            "criar_evento",
+            "ligar",
+            "preparar_sms",
+            "preparar_whatsapp",
             "apps_recentes",
             "voltar",
             "inicio",
