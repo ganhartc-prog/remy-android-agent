@@ -24,10 +24,7 @@ class AppInfoTest {
         assertEquals(7, AppInfo.capabilities.size)
         assertEquals("LOOP 13", AppInfo.capabilities.first().loop)
         assertTrue(
-            AppInfo.capabilities.take(6).all { it.status.startsWith("Activo") }
-        )
-        assertFalse(
-            AppInfo.capabilities.drop(6).any { it.status.startsWith("Activo") }
+            AppInfo.capabilities.all { it.status.startsWith("Activo") }
         )
     }
 

@@ -24,10 +24,10 @@ object AppInfo {
 
     val capabilities = listOf(
         CapabilityStatus(
-            title = "Acessibilidade",
-            description = "Ler ecrã, tocar e escrever, activado por ti e com aprovação por acção.",
+            title = "Acessibilidade e visão",
+            description = "Ler ecrã, elementos numerados, gestos, captura com análise visual, com aprovação por acção.",
             status = "Activo neste APK",
-            loop = "LOOP 7"
+            loop = "LOOP 13"
         ),
         CapabilityStatus(
             title = "Aprovações",
@@ -60,10 +60,10 @@ object AppInfo {
             loop = "LOOP 2"
         ),
         CapabilityStatus(
-            title = "Rotinas",
-            description = "Lembretes e tarefas agendadas no telemóvel.",
-            status = "Planeado",
-            loop = "LOOP 8"
+            title = "Lembretes e voz",
+            description = "Lembretes com notificação, falar em vez de escrever e ouvir respostas.",
+            status = "Activo neste APK",
+            loop = "LOOP 9"
         )
     )
 }
