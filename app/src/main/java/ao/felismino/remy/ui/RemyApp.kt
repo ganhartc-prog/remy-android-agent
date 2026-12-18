@@ -378,6 +378,7 @@ private fun SettingsScreen(padding: PaddingValues) {
         item { ModelSettingsCard() }
         item { ActionLogCard() }
         item { AccessibilityCard() }
+        item { OverlayCard() }
         item {
             SettingsCard(
                 title = "Privacidade e custo",
@@ -516,6 +517,59 @@ private fun ActionLogCard() {
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun OverlayCard() {
+    val context = LocalContext.current
+    var feedback by remember { mutableStateOf<String?>(null) }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = CardDefaults.outlinedCardBorder()
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text("Bolha flutuante", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Um botão R sobre as outras apps para abrires o Remy depressa. " +
+                    "Toque longo na bolha fecha-a. Precisa da permissão «sobrepor a outras apps».",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    if (android.provider.Settings.canDrawOverlays(context)) {
+                        context.startService(
+                            android.content.Intent(context, ao.felismino.remy.overlay.OverlayService::class.java)
+                        )
+                        feedback = "Bolha activa. Procura o R no canto do ecrã."
+                    } else {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:" + context.packageName)
+                            )
+                        )
+                        feedback = "Activa «sobrepor» para o Remy Agente e volta aqui."
+                    }
+                }) { Text("Mostrar bolha") }
+                OutlinedButton(onClick = {
+                    context.stopService(
+                        android.content.Intent(context, ao.felismino.remy.overlay.OverlayService::class.java)
+                    )
+                    feedback = "Bolha desligada."
+                }) { Text("Esconder") }
+            }
+            feedback?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(it, style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
