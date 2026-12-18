@@ -129,6 +129,51 @@ class RemyAccessibilityService : AccessibilityService() {
         return dispatchGesture(gesture, null, null)
     }
 
+    data class ScreenElement(val index: Int, val label: String, val clickable: Boolean, val editable: Boolean)
+
+    @Volatile private var lastSnapshot: List<ScreenElement> = emptyList()
+
+    /** Numbered actionable elements; snapshot kept for live validation. */
+    fun readElements(maxItems: Int = 60): List<ScreenElement> {
+        val root = rootInActiveWindow ?: return emptyList()
+        val out = mutableListOf<ScreenElement>()
+        collectElements(root, out, maxItems)
+        lastSnapshot = out
+        return out
+    }
+
+    private fun collectElements(node: AccessibilityNodeInfo, out: MutableList<ScreenElement>, max: Int) {
+        if (out.size >= max) return
+        if (!node.isPassword) {
+            val label = node.text?.toString()?.trim()
+                ?: node.contentDescription?.toString()?.trim()
+            if (!label.isNullOrEmpty() && (node.isClickable || node.isEditable || node.isLongClickable)) {
+                out += ScreenElement(out.size + 1, label, node.isClickable, node.isEditable)
+            }
+        }
+        for (i in 0 until node.childCount) node.getChild(i)?.let { collectElements(it, out, max) }
+    }
+
+    /**
+     * Clicks element [index] from the last snapshot only if the live tree
+     * still has the same label at that position; verifies screen change.
+     */
+    fun clickElement(index: Int): String {
+        val expected = lastSnapshot.firstOrNull { it.index == index }
+            ?: return "Elemento $index não existe na última leitura. Lê o ecrã outra vez."
+        val before = readScreenTexts().joinToString("|")
+        val live = readElements()
+        val current = live.firstOrNull { it.index == index }
+        if (current == null || !current.label.equals(expected.label, ignoreCase = true)) {
+            return "O ecrã mudou desde a leitura (elemento $index já não é '${expected.label}'). Lê o ecrã outra vez."
+        }
+        if (!clickByText(expected.label)) return "Não consegui tocar em '${expected.label}'."
+        Thread.sleep(600)
+        val after = readScreenTexts().joinToString("|")
+        return if (after != before) "Toquei em '${expected.label}' e o ecrã mudou."
+        else "Toquei em '${expected.label}', mas o ecrã parece igual."
+    }
+
     companion object {
         @Volatile
         var instance: RemyAccessibilityService? = null

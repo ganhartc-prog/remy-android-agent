@@ -157,6 +157,14 @@ class RemyTools(
             )
             .put(
                 tool(
+                    "tocar_elemento",
+                    "Toca no elemento numerado da última leitura do ecrã (ler_ecra). Valida ao vivo antes de tocar. Requer aprovação.",
+                    JSONObject().put("numero", JSONObject().put("type", "integer").put("description", "Número do elemento")),
+                    listOf("numero")
+                )
+            )
+            .put(
+                tool(
                     "rolar_ecra",
                     "Desliza o ecrã numa direcção: cima, baixo, esquerda ou direita. Requer acessibilidade e aprovação.",
                     JSONObject().put("direcao", stringProp("cima, baixo, esquerda ou direita")),
@@ -258,7 +266,12 @@ class RemyTools(
                 "ler_ecra" -> gated("ler_ecra", "textos visíveis no ecrã") {
                     val service = RemyAccessibilityService.instance
                         ?: return@gated accessibilityOff()
-                    JSONObject().put("textos", JSONArray(service.readScreenTexts()))
+                    val elements = service.readElements()
+                    JSONObject()
+                        .put("elementos", JSONArray(elements.map {
+                            "[${it.index}] ${it.label}" + if (it.editable) " (campo)" else ""
+                        }))
+                        .put("textos", JSONArray(service.readScreenTexts()))
                 }
                 "tocar_texto" -> gated("tocar_texto", args.optString("texto")) {
                     val service = RemyAccessibilityService.instance
@@ -275,6 +288,11 @@ class RemyTools(
                         "escrito",
                         service.typeText(args.optString("texto"))
                     )
+                }
+                "tocar_elemento" -> gated("tocar_elemento", "elemento " + args.optInt("numero")) {
+                    val service = RemyAccessibilityService.instance
+                        ?: return@gated accessibilityOff()
+                    JSONObject().put("resultado", service.clickElement(args.optInt("numero")))
                 }
                 "rolar_ecra" -> gated("rolar_ecra", args.optString("direcao")) {
                     val service = RemyAccessibilityService.instance
@@ -426,6 +444,7 @@ JSONObject().put("lembretes", JSONArray(store.listReminders().map { it.text }))
             "ler_ecra",
             "tocar_texto",
             "escrever_texto",
+            "tocar_elemento",
             "rolar_ecra",
             "toque_longo",
             "voltar",
