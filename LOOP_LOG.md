@@ -1,0 +1,30 @@
+# Loop Log
+
+## LOOP 0 — Descoberta e baseline
+
+- Estado: diagnóstico concluído; aguarda aprovação para o LOOP 1
+- Objectivo: confirmar dispositivo, ficheiros, ambiente, GitHub, custos e rota gratuita
+- Ficheiros criados: `ENVIRONMENT_REPORT.md`, `PROJECT_RULES.md`, `ARCHITECTURE.md`, `SECURITY.md`, `DECISIONS.md`, `LOOP_LOG.md`, cópia do brief
+- Testes executados: inspecção estática do APK/ZIP; verificação do ambiente Linux; leitura da conta GitHub ligada; consulta de documentação oficial Meta/GitHub/Android e do repositório OpenPhoneUse
+- Resultado real: rota local gratuita viável; JDK/Android SDK ainda por instalar; nenhum código da app iniciado; nenhum repositório criado; nenhum custo activado
+- Erros: nenhum erro bloqueante; `gh` local sem sessão, mas o conector GitHub da Muse está ligado
+- Riscos: custo futuro do modelo remoto; proveniência do OpenPhoneUse; permissões/acessibilidade; bateria/restrições do ZTE
+- Decisões recomendadas: Remy Agente, `ao.felismino.remy`, `minSdk 30`, build local primeiro e CI público só após confirmar a conta
+- Próximo passo: aprovação de Felismino para o LOOP 1 — esqueleto Android e primeira prova de build/APK
+- Aprovação do utilizador: pendente
+
+## LOOP 1 — Esqueleto Android
+
+- Estado: APK debug construído e verificado localmente; repositório GitHub aguarda aprovação do cartão de permissão da Muse
+- Aprovação do utilizador: aprovada em 2026-12-18, incluindo nome Remy Agente, conta `ganhartc-prog` e repositório público
+- Objectivo: instalar toolchain gratuita, criar app Kotlin/Jetpack Compose, correr testes/lint/build e entregar APK para o ZTE
+- Implementado: `ao.felismino.remy`, `minSdk 30`, `targetSdk 36`, `compileSdk 37`, ecrã inicial, Definições, tema próprio, ícone adaptativo com camada monocromática, workflow GitHub Actions
+- Permissões: nenhuma permissão especial; apenas a permissão interna gerada pelo AndroidX para receivers dinâmicos
+- Modelo/custo: nenhum modelo ligado, nenhuma chave, subscrição ou billing
+- Testes: 4 testes unitários executados com JUnit — OK. A tarefa Gradle `testDebugUnitTest` falhou neste ambiente por comunicação do processo de testes, não por falha dos testes; deve ser confirmada no GitHub Actions
+- Lint: 0 erros, 5 avisos (versões mais recentes disponíveis, targetSdk deliberado e qualificador do ícone adaptativo)
+- Build: `lintDebug assembleDebug` — BUILD SUCCESSFUL
+- APK: `app/build/outputs/apk/debug/app-debug.apk`, 29 MB, versão `0.1.0-loop1`
+- SHA-256: `eb63820f79c3991ac59ac99cfb5955b9911897a8c0606e582fe9ad1b90b73063`
+- Assinatura: debug, verificada com `apksigner`
+- Próximo passo: aprovar o cartão de criação do repositório público, publicar o código, confirmar Actions e testar a instalação no ZTE; depois pedir aprovação para o LOOP 2
